@@ -12,7 +12,7 @@ import { fillDefaults } from '@eldoria/engine/story/engine';
 import { FIELD_BATTLES, holdBattle, openFieldBattle, pendingBattle, releaseBattle } from '@eldoria/engine/rpg/battles';
 import { battleAftermath, replaceState } from '@eldoria/engine/rpg/aftermath';
 import { monsterEntryId, npcEntryId, placeEntryId } from '@eldoria/engine/rpg/codex';
-import { fieldBeat } from '@eldoria/engine/rpg/ending';
+import { endReached, fieldBeat, type EndKey } from '@eldoria/engine/rpg/ending';
 import { partyUnitDefs } from '@eldoria/engine/rpg/character';
 import { onEvent as tutorialOnEvent, type Hint, type TutorialEvent } from '@eldoria/engine/rpg/tutorial';
 import { GAME_ID } from '@eldoria/engine/rpg/save';
@@ -32,7 +32,8 @@ export type Overlay =
 	| { kind: 'menu' }
 	| { kind: 'shop'; shopId: string }
 	| { kind: 'rest'; rest: 'camp' | 'inn' }
-	| { kind: 'result'; won: boolean; headline: string; lines: string[] };
+	| { kind: 'result'; won: boolean; headline: string; lines: string[] }
+	| { kind: 'end'; key: EndKey };
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'error'; at?: string; message?: string };
 
@@ -129,10 +130,16 @@ export class GameController {
 		this.afterOverlays();
 	}
 
+	/** Eldoria's own beats: the crypt scene after the ford, then the end-of-chapter screen (shown once each). */
 	private afterOverlays(): void {
+		if (!this.reference) return;
 		const beat = fieldBeat(this.session.state);
 		if (beat?.kind === 'cutscene') this.playCutscene(beat.id);
-		else if (beat?.kind === 'end') this.open({ kind: 'note', title: 'The end of this chapter', text: 'You have reached the end of what Eldoria has so far. Your run is saved.' });
+		else if (beat?.kind === 'end') {
+			this.session.update((s) => endReached(this.story, s, beat.key, () => this.session.d20()));
+			void this.saveNow('auto');
+			this.open({ kind: 'end', key: beat.key });
+		}
 	}
 
 	// ------------------------------------------------------------ tutorial

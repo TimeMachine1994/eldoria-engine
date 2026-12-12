@@ -11,6 +11,7 @@
 	import RestWindow from './RestWindow.svelte';
 	import TalkBox from './TalkBox.svelte';
 	import Modal from './Modal.svelte';
+	import EndScreen from './EndScreen.svelte';
 	import { applySettings } from './settings';
 	import { configureCampaignAssets } from './assets';
 	import { markAssetsConfigured } from './phaser';
@@ -73,6 +74,8 @@
 		<ShopWindow game={ctl} shopId={top.shopId} />
 	{:else if top?.kind === 'rest'}
 		<RestWindow game={ctl} rest={top.rest} />
+	{:else if top?.kind === 'end'}
+		<EndScreen game={ctl} />
 	{:else if top?.kind === 'result'}
 		<Modal title={top.won ? 'Victory' : 'Defeat'}>
 			<p class={top.won ? 'good' : 'bad'}><b>{top.headline}</b></p>

@@ -13,6 +13,9 @@
 	import { portraitUrl } from './phaser';
 	import { applySettings } from './settings';
 	import HeroSheet from './HeroSheet.svelte';
+	import Encyclopedia from './Encyclopedia.svelte';
+	import CampTalks from './CampTalks.svelte';
+	import { campPairs, type TalkSet } from '@eldoria/engine/rpg/camp';
 	import { canLevelUp } from '@eldoria/engine/rpg/character';
 	import { ALL_FEATURES } from '@eldoria/engine/view/disclosure';
 
@@ -20,6 +23,8 @@
 	let tab = $state<'party' | 'journal' | 'system'>('party');
 	let savedTo = $state<string | null>(null);
 	let heroOpen = $state<string | null>(null);
+	let partySub = $state<'heroes' | 'camp'>('heroes');
+	let journalSub = $state<'quests' | 'codex' | 'log'>('quests');
 
 	const s = $derived.by(() => {
 		void ctl.tick;
@@ -28,6 +33,8 @@
 	const heroes = $derived(s.party.members.map((m) => ({ m, sheet: derive(m) })));
 	const main = $derived(mainQuests(ctl.story, s).map((q) => questLine(q, s)));
 	const groups = $derived(questsByStatus(ctl.story, s));
+	const talksReady = $derived(campPairs(s, ctl.campaign.campTalks as TalkSet[]).filter((p) => p.ready).length);
+
 
 	function set<K extends keyof Settings>(k: K, v: Settings[K]) {
 		ctl.session.update((st) => {
@@ -65,6 +72,11 @@
 	{#if tab === 'party' && heroOpen}
 		<div role="tabpanel"><HeroSheet game={ctl} heroId={heroOpen} onBack={() => (heroOpen = null)} /></div>
 	{:else if tab === 'party'}
+		<div class="sub" role="group" aria-label="Party views">
+			<button class:on={partySub === 'heroes'} onclick={() => (partySub = 'heroes')}>Heroes</button>
+			<button class:on={partySub === 'camp'} onclick={() => (partySub = 'camp')}>Camp{talksReady ? ` (${talksReady} ready)` : ''}</button>
+		</div>
+		{#if partySub === 'camp'}<CampTalks game={ctl} />{:else}
 		<div role="tabpanel"><ul class="heroes">
 			{#each heroes as { m, sheet } (m.id)}
 				{@const img = portraitUrl(m.look.sprite ?? m.premadeId)}
@@ -83,7 +95,17 @@
 				</li>
 			{/each}
 		</ul></div>
+		{/if}
 	{:else if tab === 'journal'}
+		<div class="sub" role="group" aria-label="Journal views">
+			<button class:on={journalSub === 'quests'} onclick={() => (journalSub = 'quests')}>Quests</button>
+			<button class:on={journalSub === 'codex'} onclick={() => (journalSub = 'codex')}>Encyclopedia</button>
+			<button class:on={journalSub === 'log'} onclick={() => (journalSub = 'log')}>Log</button>
+		</div>
+		{#if journalSub === 'codex'}<Encyclopedia game={ctl} />
+		{:else if journalSub === 'log'}
+			<ol class="log">{#each [...s.log].reverse().slice(0, 100) as l, i (i)}<li>{l}</li>{/each}</ol>
+		{:else}
 		<div class="journal" role="tabpanel">
 			{#each main as q (q.id)}
 				<section class="quest main">
@@ -114,6 +136,7 @@
 				</ul>
 			{/if}
 		</div>
+		{/if}
 	{:else}
 		<div class="system" role="tabpanel">
 			<section>
@@ -185,6 +208,31 @@
 		background: transparent;
 		font-weight: 700;
 		cursor: pointer;
+	}
+	.sub {
+		display: flex;
+		gap: 4px;
+	}
+	.sub button {
+		min-height: 36px;
+		padding: 0 var(--sp-3);
+		border: var(--border) solid var(--edge);
+		border-radius: 999px;
+		background: var(--panel-2);
+		cursor: pointer;
+		font-size: var(--fs-sm);
+	}
+	.sub .on {
+		background: var(--accent);
+		border-color: var(--accent-strong);
+		color: #fff;
+	}
+	.log {
+		margin: 0;
+		padding-left: 1.2em;
+		max-height: 50vh;
+		overflow-y: auto;
+		font-size: var(--fs-sm);
 	}
 	.tabs .sel {
 		background: #fff;
