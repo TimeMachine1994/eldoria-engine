@@ -16,3 +16,6 @@
 - Imports inside apps/web use `#lib/...` with the file extension (`#lib/ui/index.ts`).
 - The battle HUD contract is packages/renderer/src/hud.ts; BattleScene draws only the board.
 - UI follows the Laws of UX (see the comments at the top of each component): one primary button per state, 48 px targets, progressive disclosure via `can(feature)`.
+- Commit only after checking exit codes (`pnpm turbo typecheck test > /tmp/turbo.log; echo $?`); a `| grep` hides failures.
+- Local dev: `cd apps/web && pnpm exec drizzle-kit migrate && pnpm exec vite dev`; `.env` needs `BETTER_AUTH_SECRET` (32+ chars) and `AI_KEY_ENCRYPTION_SECRET` (base64 32 bytes).
+- Built-in campaigns: `builtin:eldoria` keeps the reference battle code (FIELD_BATTLES); every other campaign runs encounters through `engine/campaign/play.ts`.
