@@ -1,0 +1,11 @@
+node_modules
+dist
+.svelte-kit
+.vercel
+.turbo
+.env
+.env.*
+!.env.example
+*.db
+test-results
+playwright-report

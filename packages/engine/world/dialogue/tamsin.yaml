@@ -1,0 +1,73 @@
+# Dialogue tree. See the note at the top of veras.yaml. Tamsin shows only in custom party mode.
+id: tamsin
+npc: tamsin
+nodes:
+  - id: hostile
+    root: true
+    when: { flag: haterades_attitude, is: hostile }
+    lines:
+      - "After what you did, you'd better watch your back."
+    options:
+      - { text: "Noted.", end: true }
+
+  - id: friendly
+    root: true
+    when: { flag: haterades_attitude, is: friendly }
+    lines:
+      - "...Thanks. For before. Don't make it weird."
+    options:
+      - { text: "Too late.", standing: 1, end: true }
+
+  - id: market_first
+    root: true
+    when: { all: [ { here: eldoria_market }, { memory: met, is: 0 } ] }
+    lines:
+      - "Look, the new crew. Matching boots and everything."
+      - "The Haterades were here first. Stay out of our way."
+    options:
+      - { text: "We'll see.", end: true }
+      - { text: "Nice sash.", standing: 1, end: true }
+      - { text: "Get out of our way.", standing: -1, end: true }
+
+  - id: road_followed
+    root: true
+    when: { all: [ { here: north_road }, { memory: lastPlace, is: eldoria_market } ] }
+    lines:
+      - "Following us from the market? Cute."
+      # The line follows the honor duel: the Haterades stood with Theodogre, so a lost duel is their win.
+      - { text: "We beat you once. We can do it again.", when: { flag: duel_result, is: lost } }
+      - { text: "You got lucky in the market. Luck runs out at the ford.", when: { flag: duel_result, is: won } }
+      - { text: "Your duel is still waiting in the market. Cold feet?", when: { all: [ { flag: duel_result, is: none }, { flag: theodogre_case, is: witnessed } ] } }
+      - { text: "No duel, no nerve. Go home before the ghouls find you.", when: { all: [ { flag: duel_result, is: none }, { flag: theodogre_case, not: witnessed } ] } }
+      - { text: "The ford is ours, if the ghouls leave anything.", when: { flag: ford_cleared, is: false } }
+    options:
+      - { text: "Race you there.", standing: 1, end: true }
+      - { text: "Whatever you say.", end: true }
+
+  - id: road_first
+    root: true
+    when: { here: north_road }
+    lines:
+      - "Out of the way, newbies. Real adventurers are walking."
+    options:
+      - { text: "After you.", end: true }
+
+  - id: duel_won
+    root: true
+    when: { flag: duel_result, is: won }
+    lines:
+      - "Lucky swing in the market. Next time we won't go easy."
+      # The owl roost (owl_tamsin.yaml): she split Hesper's bonus with the party, or lost the race up the cliff.
+      - { text: "Half a bonus, and no climbing. Best deal I made all month.", when: { all: [ { flag: owl_tamsin, is: split }, { flag: owl_hen, not: slain }, { quest: giant_owl_egg, is: done } ] } }
+      - { text: "You beat me up that cliff. Once. Don't get used to it.", when: { flag: owl_tamsin, is: party_first } }
+    options:
+      - { text: "Sure you won't.", end: true }
+
+  - id: hello
+    root: true
+    lines:
+      - "You again. Don't you have a quest?"
+      - { text: "Half a bonus, and no climbing. Best deal I made all month.", when: { all: [ { flag: owl_tamsin, is: split }, { flag: owl_hen, not: slain }, { quest: giant_owl_egg, is: done } ] } }
+      - { text: "You beat me up that cliff. Once. Don't get used to it.", when: { flag: owl_tamsin, is: party_first } }
+    options:
+      - { text: "Goodbye.", end: true }

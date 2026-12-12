@@ -1,0 +1,19 @@
+{
+  "name": "eldoria-engine",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.23.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3"
+  }
+}

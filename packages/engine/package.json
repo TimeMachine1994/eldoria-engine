@@ -1,0 +1,24 @@
+{
+  "name": "@eldoria/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript tactics-RPG engine: D&D 3.5e d20 rules, story, field world and RPG state. No DOM, no Phaser.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:golden": "vitest run tests/golden.test.ts",
+    "test:balance": "BALANCE=1 vitest run"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
