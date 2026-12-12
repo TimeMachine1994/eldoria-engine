@@ -39,7 +39,7 @@
 			const scene = new WorldScene();
 			game.scene.add('world', scene, true, { session: ctl.session, hooks: ctl.fieldHooks(), world: ctl.world });
 			ctl.field = scene;
-			if (ctl.overlays.length) scene.events.once('create', () => scene.pause());
+			// A window already open (#ui > .scrim / .dlg) makes the scene start paused (renderer FieldGate).
 		})();
 		return () => {
 			disposed = true;

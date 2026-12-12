@@ -33,7 +33,8 @@ export type Overlay =
 	| { kind: 'shop'; shopId: string }
 	| { kind: 'rest'; rest: 'camp' | 'inn' }
 	| { kind: 'result'; won: boolean; headline: string; lines: string[] }
-	| { kind: 'end'; key: EndKey };
+	| { kind: 'end'; key: EndKey }
+	| { kind: 'respec' };
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'error'; at?: string; message?: string };
 
@@ -194,7 +195,7 @@ export class GameController {
 					this.autosave();
 				} else if (kind === 'shop') this.openShop(ref);
 				else if (kind === 'camp' || kind === 'inn') this.open({ kind: 'rest', rest: kind });
-				else if (kind === 'shrine') this.open({ kind: 'note', title: obj?.name ?? 'Shrine', text: 'Rebuilding a hero comes with the party screen. For now your heroes keep their build.' });
+				else if (kind === 'shrine') this.open({ kind: 'respec' });
 			},
 			battle: (id: string) => this.startBattle(id),
 			menu: () => {
@@ -219,10 +220,11 @@ export class GameController {
 	}
 
 	/** After a talk ends: the shop or cutscene or battle it opened. */
-	afterTalk(opens: { shop?: string } | undefined, cutscenes: string[], battles: string[]): void {
+	afterTalk(opens: { shop?: string; respec?: string } | undefined, cutscenes: string[], battles: string[]): void {
 		this.overlays = this.overlays.slice(0, -1);
 		this.pendingBattles.push(...battles);
 		if (opens?.shop) return this.openShop(opens.shop);
+		if (opens?.respec) return this.open({ kind: 'respec' });
 		if (cutscenes.length) return this.playCutscene(cutscenes[0]);
 		this.settle();
 	}

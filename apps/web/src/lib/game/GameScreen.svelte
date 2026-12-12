@@ -12,6 +12,7 @@
 	import TalkBox from './TalkBox.svelte';
 	import Modal from './Modal.svelte';
 	import EndScreen from './EndScreen.svelte';
+	import RespecWindow from './RespecWindow.svelte';
 	import { applySettings } from './settings';
 	import { configureCampaignAssets } from './assets';
 	import { markAssetsConfigured } from './phaser';
@@ -74,6 +75,8 @@
 		<ShopWindow game={ctl} shopId={top.shopId} />
 	{:else if top?.kind === 'rest'}
 		<RestWindow game={ctl} rest={top.rest} />
+	{:else if top?.kind === 'respec'}
+		<RespecWindow game={ctl} />
 	{:else if top?.kind === 'end'}
 		<EndScreen game={ctl} />
 	{:else if top?.kind === 'result'}
