@@ -1,0 +1,110 @@
+/*
+ * Eldoria design tokens. The palette is the light GBA look of FE-ELDORIA (proto-ts/src/ui/style.css):
+ * cream windows, navy text, blue title bars, gold accents. Every component reads these variables, so
+ * high contrast, text size and reduced motion are each one attribute on <html>.
+ */
+:root {
+	/* Colour */
+	--bg: #e9eef7;
+	--panel: #fffdf6;
+	--panel-2: #eef2fb;
+	--edge: #8794c4;
+	--edge-strong: #5b68a3;
+	--text: #1c2342;
+	--text-dim: #5a6182;
+	--accent: #2f6fd6;
+	--accent-strong: #1d4fa8;
+	--on-accent: #ffffff;
+	--gold: #a26f00;
+	--gold-bright: #f4d35e;
+	--good: #2c8a1c;
+	--bad: #c0362a;
+	--warn: #b45f00;
+	--title-1: #6a9cf0;
+	--title-2: #3b6cc9;
+	--highlight: #fff1bd;
+	--shade: rgba(28, 35, 66, 0.18);
+	--scrim: rgba(28, 35, 66, 0.42);
+	--night-1: #050716;
+	--night-2: #0f1236;
+
+	/* Type: one scale of five steps (FE-ELDORIA D-258) */
+	--font: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+	--font-display: Georgia, 'Times New Roman', serif;
+	--text-scale: 1;
+	--fs-xs: calc(0.8rem * var(--text-scale));
+	--fs-sm: calc(0.88rem * var(--text-scale));
+	--fs-md: calc(1rem * var(--text-scale));
+	--fs-lg: calc(1.12rem * var(--text-scale));
+	--fs-xl: calc(1.3rem * var(--text-scale));
+	--fs-display: clamp(2.1rem, min(11vw, 16vh), 4rem);
+
+	/* Space (4 px grid) */
+	--sp-1: 4px;
+	--sp-2: 8px;
+	--sp-3: 12px;
+	--sp-4: 16px;
+	--sp-5: 24px;
+	--sp-6: 32px;
+	--sp-7: 48px;
+
+	/* Shape */
+	--radius-sm: 8px;
+	--radius: 10px;
+	--radius-lg: 14px;
+	--radius-pill: 999px;
+	--border: 2px;
+
+	/* Elevation */
+	--elev-1: 0 1px 0 #fff inset, 0 2px 6px rgba(28, 35, 66, 0.14);
+	--elev-2: 0 0 0 2px #fff inset, 0 8px 28px rgba(28, 35, 66, 0.28);
+
+	/* Touch targets (Fitts's law): never smaller than this */
+	--target: 48px;
+
+	/* Motion: fast feedback, under the 400 ms Doherty threshold */
+	--dur-instant: 80ms;
+	--dur-fast: 140ms;
+	--dur: 220ms;
+	--dur-slow: 360ms;
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-contrast='high'] {
+	--bg: #000;
+	--panel: #000;
+	--panel-2: #111;
+	--edge: #fff;
+	--edge-strong: #fff;
+	--text: #fff;
+	--text-dim: #ddd;
+	--accent: #4cf;
+	--accent-strong: #4cf;
+	--on-accent: #000;
+	--title-1: #000;
+	--title-2: #000;
+	--highlight: #333;
+}
+
+:root[data-text='lg'] {
+	--text-scale: 1.25;
+}
+:root[data-text='xl'] {
+	--text-scale: 1.5;
+}
+
+:root[data-motion='reduced'] {
+	--dur-instant: 0ms;
+	--dur-fast: 0ms;
+	--dur: 0ms;
+	--dur-slow: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--dur-instant: 0ms;
+		--dur-fast: 0ms;
+		--dur: 0ms;
+		--dur-slow: 0ms;
+	}
+}
