@@ -53,6 +53,7 @@
 		"@eldoria/renderer": "workspace:*",
 		"@eldoria/schema": "workspace:*",
 		"@eldoria/content-eldoria": "workspace:*",
-		"phaser": "3.90.0"
+		"phaser": "3.90.0",
+		"@eldoria/content-tutorial": "workspace:*"
 	}
 }

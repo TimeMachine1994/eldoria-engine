@@ -16,9 +16,11 @@ import { fieldBeat } from '@eldoria/engine/rpg/ending';
 import { partyUnitDefs } from '@eldoria/engine/rpg/character';
 import { onEvent as tutorialOnEvent, type Hint, type TutorialEvent } from '@eldoria/engine/rpg/tutorial';
 import { GAME_ID } from '@eldoria/engine/rpg/save';
+import { ALL_FEATURES, canSee, unlocksFor, type Feature } from '@eldoria/engine/view/disclosure';
 import type { Cutscene } from '@eldoria/engine/story/types';
 import type { ObjectKind } from '@eldoria/engine/world/types';
-import { toStory, toWorld, type Campaign } from '@eldoria/schema';
+import { encounterContext, toStory, toWorld, type Campaign } from '@eldoria/schema';
+import { encounterAftermath, openEncounter } from '@eldoria/engine/campaign/play';
 
 export type Overlay =
 	| { kind: 'talk'; npc: string }
@@ -39,6 +41,8 @@ export class GameController {
 	overlays = $state<Overlay[]>([]);
 	battle = $state<{ id: string; battle: Battle; looks: Record<string, { color: string; shape: string; sprite?: string }>; sideName: string } | null>(null);
 	hint = $state<Hint | null>(null);
+	/** The control that just unlocked, with its one-line coach mark. */
+	coach = $state<Feature | null>(null);
 	saveStatus = $state<SaveStatus>({ state: 'idle' });
 	/** Bumps on every session change, so views that read session.state re-render. */
 	tick = $state(0);
@@ -72,7 +76,7 @@ export class GameController {
 		this.clock = setInterval(() => {
 			if (document.visibilityState === 'visible') this.session.state.playSeconds += 1;
 		}, 1000);
-		const held = pendingBattle(this.session.state);
+		const held = this.reference ? pendingBattle(this.session.state) : (this.session.state.pendingBattle ?? null);
 		if (held) this.startBattle(held);
 	}
 
@@ -118,12 +122,39 @@ export class GameController {
 	}
 
 	// ------------------------------------------------------------ tutorial
-	tut(e: TutorialEvent): void {
+	tut(e: TutorialEvent | string): void {
 		let hint: Hint | null = null;
+		let fresh: Feature[] = [];
 		this.session.update((s) => {
-			hint = tutorialOnEvent(s.tutorial, e);
+			hint = tutorialOnEvent(s.tutorial, e as TutorialEvent);
+			const t = s.tutorial as typeof s.tutorial & { unlocked?: string[] };
+			if (this.learning) {
+				fresh = unlocksFor(e, t.unlocked ?? []);
+				if (fresh.length) t.unlocked = [...(t.unlocked ?? []), ...fresh.map((f) => f.id)];
+			}
 		});
 		if (hint) this.hint = hint;
+		if (fresh.length) this.coach = fresh[0];
+	}
+
+	/** The player is learning: controls appear as they are taught (progressive disclosure). */
+	get learning(): boolean {
+		return this.session.state.tutorial.status !== 'off';
+	}
+
+	/** Can the player see this control now? */
+	can = (feature: string): boolean => {
+		void this.tick;
+		const t = this.session.state.tutorial as { unlocked?: string[] };
+		return canSee(feature, this.learning, t.unlocked ?? []);
+	};
+
+	/** Settings: show every control at once (veterans). */
+	showAllControls(): void {
+		this.session.update((s) => {
+			(s.tutorial as { unlocked?: string[] }).unlocked = [...ALL_FEATURES];
+		});
+		this.coach = null;
 	}
 
 	// ------------------------------------------------------------ field hooks
@@ -189,9 +220,15 @@ export class GameController {
 	}
 
 	// ------------------------------------------------------------ battle
+	/** The built-in Eldoria campaign keeps its reference battle code; every other campaign runs its encounters as data. */
+	private get reference(): boolean {
+		return this.campaign.meta.id === 'eldoria';
+	}
+
 	startBattle(battleId: string): void {
 		const s = this.session;
-		const def = FIELD_BATTLES[battleId];
+		const enc = this.campaign.encounters.find((e) => e.id === battleId);
+		const def = this.reference ? FIELD_BATTLES[battleId] : enc ? { title: enc.title, storyMap: enc.storyMap } : undefined;
 		if (!def) {
 			this.open({ kind: 'note', title: 'Not here yet', text: `There is no battle called ${battleId} yet.` });
 			return;
@@ -200,7 +237,7 @@ export class GameController {
 		void this.saveNow('auto');
 		let battle: Battle;
 		try {
-			battle = openFieldBattle(s, battleId);
+			battle = this.reference || !enc ? openFieldBattle(s, battleId) : openEncounter(s, encounterContext(this.campaign), enc);
 		} catch (e) {
 			releaseBattle(s.state);
 			this.open({ kind: 'note', title: def.title, text: `The party cannot fight now: ${(e as Error).message}.` });
@@ -221,7 +258,8 @@ export class GameController {
 		const cur = this.battle;
 		if (!cur || cur.battle !== b) return;
 		const s = this.session;
-		const result = battleAftermath(s.state, s.story, this.world, cur.id, outcome, b);
+		const enc = this.campaign.encounters.find((e) => e.id === cur.id);
+		const result = this.reference || !enc ? battleAftermath(s.state, s.story, this.world, cur.id, outcome, b) : encounterAftermath(s.state, s.story, this.world, enc, outcome, b);
 		s.update((st) => replaceState(st, result.state));
 		if (result.won) this.tut('battle:won');
 		this.battle = null;

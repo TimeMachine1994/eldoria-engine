@@ -80,7 +80,13 @@ export async function writeSave(runId: string, slot: SlotId, state: GameState) {
 		.insert(saveSlot)
 		.values(values)
 		.onConflictDoUpdate({ target: [saveSlot.runId, saveSlot.slot], set: values });
-	await db.update(run).set({ lastPlayedAt: savedAt }).where(eq(run.id, runId));
+	const r = await db.query.run.findFirst({ where: eq(run.id, runId) });
+	const campaign = r ? await campaignFor(r.campaignVersionId) : null;
+	const finished = !!campaign?.quests.some((q) => q.main && state.story.quests[q.id] === 'done');
+	await db
+		.update(run)
+		.set({ lastPlayedAt: savedAt, ...(finished && !r?.completedAt ? { completedAt: savedAt } : {}) })
+		.where(eq(run.id, runId));
 	return { savedAt: envelope.savedAt, bytes };
 }
 

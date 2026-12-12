@@ -1,0 +1,15 @@
+{
+  "name": "@eldoria/content-tutorial",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Learn to play: a short campaign that teaches the controls one at a time, built with the campaign schema.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": {
+    "@eldoria/content-eldoria": "workspace:*",
+    "@eldoria/engine": "workspace:*",
+    "@eldoria/schema": "workspace:*"
+  },
+  "devDependencies": { "typescript": "6.0.3", "vite": "8.4.1", "vitest": "5.1.2" }
+}

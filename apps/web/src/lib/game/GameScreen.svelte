@@ -37,7 +37,10 @@
 				sideName={ctl.battle.sideName}
 				speed={() => ctl.session.state.settings.battleSpeed}
 				onEnd={(o, b) => ctl.endBattle(o, b)}
-				onEvent={(e) => ctl.tut(e as never)}
+				onEvent={(e) => ctl.tut(e)}
+				can={ctl.can}
+				coach={ctl.coach}
+				onCoachDone={() => (ctl.coach = null)}
 				blocked={() => ctl.overlays.length > 0}
 			/>
 		{/key}

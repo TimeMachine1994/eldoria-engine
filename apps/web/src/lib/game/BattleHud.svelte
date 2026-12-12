@@ -19,8 +19,13 @@
 		selectAct: (i: number) => void;
 		can?: (feature: string) => boolean;
 		compact?: boolean;
+		/** A control that just unlocked: it pulses and its coach line shows once. */
+		coach?: { id: string; coach: string } | null;
+		onCoachDone?: () => void;
 	}
-	let { hud, send, selectAct, can = () => true, compact = false }: Props = $props();
+	let { hud, send, selectAct, can = () => true, compact = false, coach = null, onCoachDone }: Props = $props();
+	const TACTICS_COACH = ['battle.details', 'battle.withdraw', 'battle.avoidAoO', 'battle.auto', 'battle.fullAttack'];
+	const pulse = (id: string | string[]) => !!coach && (Array.isArray(id) ? id.includes(coach.id) : coach.id === id);
 
 	let actsOpen = $state(false);
 	let tacticsOpen = $state(false);
@@ -69,10 +74,18 @@
 		</div>
 	</header>
 
+	{#if coach && hud.playerTurn}
+		<div class="coach" role="status">
+			<span class="new">New</span>
+			<p>{coach.coach}</p>
+			<button onclick={() => onCoachDone?.()} aria-label="Got it">Got it</button>
+		</div>
+	{/if}
+
 	<div class="card-row">
 		<UnitCard unit={hud.shown} {compact} />
 		{#if hud.budget}
-			<ul class="pips" aria-label="Left this turn">
+			<ul class="pips" class:pulse={pulse('battle.step')} aria-label="Left this turn">
 				<li class:on={hud.budget.move} title="Move action">Move</li>
 				<li class:on={hud.budget.standard} title="Standard action">Act</li>
 				{#if can('battle.step')}<li class:on={hud.budget.step} title="5-foot step">5 ft</li>{/if}
@@ -86,7 +99,7 @@
 			<p class="warn"><span aria-hidden="true">⚠</span> {w}</p>
 		{/each}
 		{#each headline as l (l)}<p class="headline">{l}</p>{/each}
-		{#if detail.length && (hud.expanded || (!hud.plan && !compact))}
+		{#if detail.length && (hud.expanded || (!hud.plan && !compact && can('battle.details')))}
 			<ul class="detail">
 				{#each detail as l (l)}<li>{l}</li>{/each}
 			</ul>
@@ -97,7 +110,7 @@
 	{#if hud.playerTurn}
 		{#if hud.acts.length > 1 && can('battle.acts')}
 			<div class="acts">
-				<button class="act-current" aria-haspopup="listbox" aria-expanded={actsOpen} onclick={() => ((actsOpen = !actsOpen), (tacticsOpen = false))}>
+				<button class="act-current" class:pulse={pulse('battle.acts')} aria-haspopup="listbox" aria-expanded={actsOpen} onclick={() => ((actsOpen = !actsOpen), (tacticsOpen = false))}>
 					<span class="icon" aria-hidden="true">{hud.acts[hud.actIndex].icon}</span>
 					<span class="act-name">{hud.acts[hud.actIndex].name}</span>
 					<span class="act-meta">{hud.acts[hud.actIndex].reach} · {hud.acts[hud.actIndex].effect}</span>
@@ -123,7 +136,7 @@
 			<button class="cmd" disabled={!b.undo.enabled} onclick={() => run('undo')}>Undo</button>
 			{#if tactics.length || showView}
 				<div class="tactics">
-					<button class="cmd" aria-haspopup="menu" aria-expanded={tacticsOpen} onclick={() => ((tacticsOpen = !tacticsOpen), (actsOpen = false))}>Tactics ▴</button>
+					<button class="cmd" class:pulse={pulse(TACTICS_COACH)} aria-haspopup="menu" aria-expanded={tacticsOpen} onclick={() => ((tacticsOpen = !tacticsOpen), (actsOpen = false))}>Tactics ▴</button>
 					{#if tacticsOpen}
 						<ul class="menu up" role="menu" aria-label="Tactics">
 							{#if showView}
@@ -401,6 +414,45 @@
 		color: var(--accent);
 		cursor: pointer;
 		min-height: 32px;
+	}
+	.coach {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-2);
+		padding: var(--sp-2) var(--sp-3);
+		background: var(--highlight);
+		border: var(--border) solid var(--gold);
+		border-radius: var(--radius);
+		animation: pop var(--dur) var(--ease-out);
+	}
+	.coach p {
+		flex: 1;
+	}
+	.coach .new {
+		font-size: var(--fs-xs);
+		font-weight: 700;
+		color: #fff;
+		background: var(--gold);
+		border-radius: 999px;
+		padding: 1px 8px;
+	}
+	.coach button {
+		min-height: 40px;
+		border: var(--border) solid var(--gold);
+		border-radius: var(--radius-sm);
+		background: #fff;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.pulse {
+		animation: pulse 1.1s ease-in-out infinite;
+		box-shadow: 0 0 0 3px var(--gold-bright);
+		border-radius: var(--radius);
+	}
+	@keyframes pulse {
+		50% {
+			box-shadow: 0 0 0 7px color-mix(in srgb, var(--gold-bright) 40%, transparent);
+		}
 	}
 	.compact {
 		padding: var(--sp-2);

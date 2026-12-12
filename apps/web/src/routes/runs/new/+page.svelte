@@ -53,6 +53,9 @@
 			</label>
 			{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 			<Button type="submit" variant="primary" size="lg" block {busy}>Set out</Button>
+			{#if data.versionId === 'builtin:tutorial'}
+				<p class="skip">Know Fire Emblem or D&amp;D already? <a href="/runs/new">Skip the tutorial and start Eldoria</a></p>
+			{/if}
 		</form>
 	</Panel>
 </main>
@@ -132,5 +135,10 @@
 	}
 	.error {
 		color: var(--bad);
+	}
+	.skip {
+		text-align: center;
+		font-size: var(--fs-sm);
+		color: var(--text-dim);
 	}
 </style>

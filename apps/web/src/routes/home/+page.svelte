@@ -44,7 +44,7 @@
 					<h2 id="start-h">The Eldoria campaign</h2>
 					<p class="dim">Make a party of four, walk the walled city and fight with d20 dice on a square grid.</p>
 				</div>
-				<Button variant="primary" size="lg" href={data.tutorialDone ? '/runs/new' : '/runs/new?tutorial=1'}>Start playing</Button>
+				<Button variant="primary" size="lg" href={data.tutorialDone ? '/runs/new' : '/runs/new?campaign=builtin:tutorial&tutorial=1'}>Start playing</Button>
 			</section>
 		{/if}
 
@@ -66,7 +66,7 @@
 			</Panel>
 			<Panel title="Learn">
 				<p class="dim">A 10-minute playable tutorial. It shows each control when you need it.</p>
-				<div class="row end"><Button href="/runs/new?tutorial=1">{data.tutorialDone ? 'Replay tutorial' : 'Learn to play'}</Button></div>
+				<div class="row end"><Button href="/runs/new?campaign=builtin:tutorial&tutorial=1">{data.tutorialDone ? 'Replay tutorial' : 'Learn to play'}</Button></div>
 			</Panel>
 			<Panel title="Build">
 				<p class="dim">Fork Eldoria or start blank. Paint maps, write dialogue, stage battles, then share a link.</p>

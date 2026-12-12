@@ -23,6 +23,9 @@ importers:
       '@eldoria/content-eldoria':
         specifier: workspace:*
         version: link:../../packages/content-eldoria
+      '@eldoria/content-tutorial':
+        specifier: workspace:*
+        version: link:../../packages/content-tutorial
       '@eldoria/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -121,6 +124,28 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.19.1)(vite@8.4.1(@types/node@22.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/content-tutorial:
+    dependencies:
+      '@eldoria/content-eldoria':
+        specifier: workspace:*
+        version: link:../content-eldoria
+      '@eldoria/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@eldoria/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.4.1
+        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/engine:
     dependencies:

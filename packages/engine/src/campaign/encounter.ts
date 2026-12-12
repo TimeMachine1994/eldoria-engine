@@ -140,3 +140,10 @@ export function buildEncounter(ctx: EncounterContext, enc: EncounterDef, o: Enco
   }
   return new Battle(map, enc.party.who === 'all' ? withSupports(setup, o.supports) : setup, o.seed);
 }
+
+/** What an encounter pays and says, for the result window (the schema's Encounter has these). */
+export interface EncounterOutcomeDef extends EncounterDef {
+  rewards: { xpEach: number; gold: number; foundWhere?: string; winFlag?: string };
+  text?: { winHeadline?: string; won?: string[]; lost?: string[] };
+  storyMap?: string;
+}

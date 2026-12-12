@@ -12,6 +12,7 @@
 	import Modal from './Modal.svelte';
 	import { portraitUrl } from './phaser';
 	import { applySettings } from './settings';
+	import { ALL_FEATURES } from '@eldoria/engine/view/disclosure';
 
 	let { game: ctl }: { game: GameController } = $props();
 	let tab = $state<'party' | 'journal' | 'system'>('party');
@@ -139,6 +140,11 @@
 					</select></label
 				>
 				<label class="opt check"><input type="checkbox" checked={s.settings.reducedMotion} onchange={(e) => set('reducedMotion', e.currentTarget.checked)} /> Reduce motion</label>
+				{#if ctl.learning}
+					<label class="opt check"
+						><input type="checkbox" checked={ALL_FEATURES.every((f) => ctl.can(f))} disabled={ALL_FEATURES.every((f) => ctl.can(f))} onchange={() => ctl.showAllControls()} /> Show all battle controls</label
+					>
+				{/if}
 				<label class="opt check"><input type="checkbox" checked={s.settings.highContrast} onchange={(e) => set('highContrast', e.currentTarget.checked)} /> High contrast</label>
 			</section>
 			<section>

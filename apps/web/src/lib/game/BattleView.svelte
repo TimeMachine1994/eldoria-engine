@@ -22,8 +22,10 @@
 		onEvent?: (name: string) => void;
 		can?: (feature: string) => boolean;
 		blocked?: () => boolean;
+		coach?: { id: string; coach: string } | null;
+		onCoachDone?: () => void;
 	}
-	let { battle, fight, looks, sideName, speed, onEnd, onEvent, can, blocked }: Props = $props();
+	let { battle, fight, looks, sideName, speed, onEnd, onEvent, can, blocked, coach = null, onCoachDone }: Props = $props();
 
 	let host: HTMLDivElement;
 	let board: HTMLDivElement;
@@ -114,7 +116,7 @@
 	</div>
 	<div class="side">
 		{#if hud}
-			<BattleHud {hud} {send} {selectAct} {can} compact={narrow} />
+			<BattleHud {hud} {send} {selectAct} {can} {coach} {onCoachDone} compact={narrow} />
 		{:else}
 			<div class="loading" role="status">Setting up the battle…</div>
 		{/if}

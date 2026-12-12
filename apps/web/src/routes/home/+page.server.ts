@@ -1,6 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
 import { run, saveSlot } from '#lib/server/db/schema.ts';
+import { TUTORIAL_VERSION } from '#lib/server/campaigns.ts';
 import { ensureProfile } from '#lib/server/profile.ts';
 import type { PageServerLoad } from './$types';
 
@@ -13,7 +14,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		: undefined;
 	return {
 		displayName: profile.displayName,
-		tutorialDone: profile.tutorial?.status === 'done',
+		tutorialDone: runs.some((r) => r.campaignVersionId === TUTORIAL_VERSION && !!r.completedAt),
 		runs: runs.map((r) => ({ id: r.id, name: r.name, lastPlayedAt: r.lastPlayedAt, completed: !!r.completedAt })),
 		continueRun: runs[0]
 			? {
