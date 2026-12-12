@@ -1,7 +1,9 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import { newGameState } from '@eldoria/engine/rpg/session';
-import { randomHaterades, startingBag, suggestedParty } from '@eldoria/engine/rpg/character';
+import { freshName, newCharacter, randomHaterades, startingBag, suggestedBase, suggestedParty } from '@eldoria/engine/rpg/character';
+import { CLASSES } from '@eldoria/engine/rpg/srd';
+import type { ClassId, PartyRole } from '@eldoria/engine/rpg/types';
 import { readEnvelope, metaOf, GAME_ID, BIG_SAVE_BYTES } from '@eldoria/engine/rpg/save';
 import { spawnPos } from '@eldoria/engine/world/field';
 import { Rng } from '@eldoria/engine/rules/rng';
@@ -15,7 +17,28 @@ import { db } from '#lib/server/db/index.ts';
 import { run, saveSlot, type SlotId } from '#lib/server/db/schema.ts';
 import { campaignFor, canPlay } from '#lib/server/campaigns.ts';
 
-export type QuickStart = 'suggested' | 'haterades';
+export type QuickStart = 'suggested' | 'haterades' | 'custom';
+export interface HeroPick {
+	sprite: string;
+	name: string;
+	cls: string;
+}
+const ROLES: PartyRole[] = ['lead', 'scout', 'caster', 'healer'];
+
+/** The player's own four heroes: a figure (which sets the race), a name and a class each; scores suit the class. */
+export function customParty(picks: HeroPick[]): Character[] {
+	if (picks.length < 1 || picks.length > 4) error(400, 'Make one to four heroes.');
+	const taken: string[] = [];
+	return picks.map((p, i) => {
+		const fig = spriteDef(p.sprite);
+		if (!fig) error(400, `Unknown figure "${p.sprite}".`);
+		if (!(p.cls in CLASSES)) error(400, `Unknown class "${p.cls}".`);
+		const name = freshName(fig.race, taken, p.name.trim().slice(0, 24) || undefined);
+		taken.push(name);
+		const cls = p.cls as ClassId;
+		return newCharacter({ name, race: fig.race, cls, role: ROLES[i], base: suggestedBase(fig.race, cls), method: 'pointBuy', look: { color: fig.clothes, shape: 'circle', sprite: fig.id } });
+	});
+}
 export const SLOT_IDS: SlotId[] = ['auto', 'slot1', 'slot2', 'slot3'];
 
 /** Give heroes with no figure the first pixel figure of their race (the quick-start party skips the figure picker). */
@@ -28,13 +51,13 @@ function withFigures(members: Character[]): Character[] {
 }
 
 /** A new run with a ready party, saved to its autosave slot. Returns the run id. */
-export async function createRun(userId: string, opts: { versionId: string; start: QuickStart; name: string; tutorial: boolean; seed?: number }) {
+export async function createRun(userId: string, opts: { versionId: string; start: QuickStart; name: string; tutorial: boolean; seed?: number; heroes?: HeroPick[] }) {
 	if (!(await canPlay(opts.versionId, userId))) error(404, 'That campaign does not exist.');
 	const campaign = await campaignFor(opts.versionId, userId);
 	if (!campaign) error(400, 'This campaign has problems to fix before it can be played. Open it in the Studio.');
 	const seed = (opts.seed ?? Math.floor(Math.random() * 0x7fffffff)) >>> 0;
 	const rng = new Rng(seed ^ 0x5eed);
-	const members = opts.start === 'haterades' ? randomHaterades(() => rng.next()) : withFigures(suggestedParty());
+	const members = opts.start === 'haterades' ? randomHaterades(() => rng.next()) : opts.start === 'custom' ? customParty(opts.heroes ?? []) : withFigures(suggestedParty());
 	const party: Party = opts.start === 'haterades' ? { mode: 'haterades', members, bag: {} } : { mode: 'custom', members, bag: startingBag(members) };
 	const world = toWorld(campaign);
 	const story = withWorldFlags(toStory(campaign), world);

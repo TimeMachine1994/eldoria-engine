@@ -20,13 +20,22 @@ export const actions: Actions = {
 	default: async ({ request, locals }) => {
 		const f = await request.formData();
 		const start = String(f.get('start')) as QuickStart;
-		if (start !== 'suggested' && start !== 'haterades') return fail(400, { error: 'Pick a party.' });
+		if (start !== 'suggested' && start !== 'haterades' && start !== 'custom') return fail(400, { error: 'Pick a party.' });
+		let heroes: Array<{ sprite: string; name: string; cls: string }> | undefined;
+		if (start === 'custom') {
+			try {
+				heroes = JSON.parse(String(f.get('heroes') ?? '[]'));
+			} catch {
+				return fail(400, { error: 'Your heroes could not be read.' });
+			}
+		}
 		const name = String(f.get('name') ?? '').trim().slice(0, 60);
 		const id = await createRun(locals.user!.id, {
 			versionId: String(f.get('versionId') ?? DEFAULT_VERSION),
 			start,
 			name,
-			tutorial: f.get('tutorial') === 'on'
+			tutorial: f.get('tutorial') === 'on',
+			heroes
 		});
 		redirect(303, `/play/${id}`);
 	}

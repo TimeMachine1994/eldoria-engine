@@ -6,10 +6,17 @@
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { Button, Panel, NightScene } from '#lib/ui/index.ts';
+	import PartyMaker, { type Pick } from '#lib/game/PartyMaker.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let start = $state<'suggested' | 'haterades'>(untrack(() => (data.modes.includes('custom') ? 'suggested' : 'haterades')));
+	let heroes = $state<Pick[]>([
+		{ sprite: 'human-1', name: '', cls: 'fighter' },
+		{ sprite: 'halfling-1', name: '', cls: 'rogue' },
+		{ sprite: 'elf-2', name: '', cls: 'wizard' },
+		{ sprite: 'dwarf-2', name: '', cls: 'cleric' }
+	]);
+	let start = $state<'suggested' | 'haterades' | 'custom'>(untrack(() => (data.modes.includes('custom') ? 'suggested' : 'haterades')));
 	let busy = $state(false);
 </script>
 
@@ -39,6 +46,11 @@
 					<strong>Your own heroes</strong>
 					<span>A fighter, a rogue, a wizard and a cleric, ready at level 3. The Haterades are your rivals.</span>
 				</label>
+				<label class="card" class:sel={start === 'custom'}>
+					<input type="radio" name="start" value="custom" bind:group={start} />
+					<strong>Make your own</strong>
+					<span>Pick each hero's look, name and class. About a minute.</span>
+				</label>
 				{/if}
 				{#if data.modes.includes('haterades')}
 				<label class="card" class:sel={start === 'haterades'}>
@@ -48,6 +60,10 @@
 				</label>
 				{/if}
 			</fieldset>
+			{#if start === 'custom'}
+				<PartyMaker bind:heroes />
+				<input type="hidden" name="heroes" value={JSON.stringify(heroes)} />
+			{/if}
 			<label class="field">
 				<span>Run name <span class="dim">(optional)</span></span>
 				<input name="name" maxlength="60" placeholder={data.title} />
