@@ -58,7 +58,7 @@
 	</div>
 	<div class="stack">
 		<h3>Try it</h3>
-		<p class="dim small">Test flags and args. Runs in the player sandbox: 50 ms, no network, seeded dice.</p>
+		<p class="dim small">Test flags and args. Runs in the player sandbox: 100 ms, no network, seeded dice.</p>
 		<JsonEditor bind:value={testInput} />
 		<button class="run" onclick={run} disabled={running}>{running ? 'Running…' : 'Run'}</button>
 		{#if result}<pre class="out" class:bad={result.startsWith('Error')}>{result}</pre>{/if}

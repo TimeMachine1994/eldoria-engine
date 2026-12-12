@@ -34,7 +34,7 @@ export function scriptHostFor(sandbox: Sandbox, campaign: Pick<Campaign, 'script
 		const seed = (c.d20() * 0x9e3779b1) ^ (Object.keys(c.state.flags).length * 0x85ebca6b);
 		const started = Date.now();
 		const r = sandbox.run(s.source, { flags: c.state.flags, quests: c.state.quests, args: c.args, party: opts.party?.() ?? [], seed });
-		if (Date.now() - started > sandbox.limits.ms * 4) {
+		if (Date.now() - started > Math.max(sandbox.limits.ms * 4, 1000)) {
 			disabled.add(c.id);
 			opts.onLog?.(c.id, `Script "${c.id}" took ${Date.now() - started} ms and is switched off until the game reloads.`, true);
 		}

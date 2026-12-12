@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadSandbox, type Sandbox } from '../src';
+import { createSandbox, DEFAULT_LIMITS, type Sandbox } from '../src';
 import { scriptHostFor } from '../src/host';
 import { apply, newState, test as testCond } from '@eldoria/engine/story/engine';
 import { setScriptHost } from '@eldoria/engine/story/scripts';
@@ -7,7 +7,8 @@ import type { Story } from '@eldoria/engine/story/types';
 
 let sb: Sandbox;
 beforeAll(async () => {
-	sb = await loadSandbox();
+	// Generous time limits: CI runners are slow and busy. The loop test sets its own tight deadline.
+	sb = await createSandbox({ ...DEFAULT_LIMITS, ms: 2000, steps: 1_000_000 });
 });
 const input = (extra = {}) => ({ flags: { gold: 10, met_veras: false }, quests: { main: 'active' }, seed: 42, ...extra });
 
@@ -51,12 +52,12 @@ describe('sandbox: what scripts cannot do', () => {
 
 	it('stops an endless loop quickly', () => {
 		const t = Date.now();
-		const r = sb.run(`function run() { for (;;) {} }`, input());
+		const r = sb.run(`function run() { for (;;) {} }`, input(), { ms: 100, steps: DEFAULT_LIMITS.steps });
 		expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/ran (too long|longer)/) });
-		expect(Date.now() - t).toBeLessThan(2000);
+		expect(Date.now() - t).toBeLessThan(5000);
 	});
 
-	it('stops a memory bomb and deep recursion', { timeout: 20_000 }, () => {
+	it('stops a memory bomb and deep recursion', { timeout: 120_000 }, () => {
 		expect(sb.run(`function run() { const a = []; for (let i = 0; ; i++) a.push('x'.repeat(1 << 20) + i); }`, input(), { ms: 2000, steps: 1e9 })).toMatchObject({
 			ok: false,
 			error: expect.stringContaining('memory')

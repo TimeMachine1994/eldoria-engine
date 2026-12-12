@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": ["DATABASE_URL", "DATABASE_AUTH_TOKEN", "ORIGIN", "BETTER_AUTH_SECRET", "AI_KEY_ENCRYPTION_SECRET", "BLOB_READ_WRITE_TOKEN", "BALANCE", "CI", "CHROMIUM_PATH"],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".svelte-kit/**", ".vercel/**"] },
     "typecheck": { "dependsOn": ["^typecheck"] },

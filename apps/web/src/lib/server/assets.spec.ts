@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imageInfo } from './assets';
+import { imageInfo } from './image';
 
 const png = (w: number, h: number) => {
 	const b = new Uint8Array(33);

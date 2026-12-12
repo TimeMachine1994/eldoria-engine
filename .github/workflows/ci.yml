@@ -22,11 +22,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo typecheck
-      - run: pnpm turbo test
+      - run: pnpm turbo test --concurrency=2
         env:
           DATABASE_URL: file:ci.db
           ORIGIN: http://localhost:4173
           BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-0000
+          AI_KEY_ENCRYPTION_SECRET: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
 
   balance:
     if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'balance')
@@ -47,6 +48,7 @@ jobs:
       DATABASE_URL: file:ci.db
       ORIGIN: http://localhost:4173
       BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-0000
+      AI_KEY_ENCRYPTION_SECRET: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

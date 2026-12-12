@@ -4,7 +4,7 @@
  * checked against the campaign schema, so a script can never do more than an effect could.
  *
  * Runs synchronously once loaded, because story effects apply synchronously; the limits keep any one call under
- * about 50 ms, below the Doherty threshold.
+ * about 100 ms, well under the 400 ms Doherty threshold.
  */
 import { getQuickJS, shouldInterruptAfterDeadline, type QuickJSWASMModule } from 'quickjs-emscripten';
 import { z } from 'zod';
@@ -25,7 +25,7 @@ export interface Limits {
 	outputChars: number;
 }
 
-export const DEFAULT_LIMITS: Limits = { ms: 50, memoryBytes: 8 * 1024 * 1024, stackBytes: 256 * 1024, steps: 2000, outputChars: 64 * 1024 };
+export const DEFAULT_LIMITS: Limits = { ms: 100, memoryBytes: 8 * 1024 * 1024, stackBytes: 256 * 1024, steps: 2000, outputChars: 64 * 1024 };
 
 export interface ScriptInput {
 	flags: Record<string, Value>;
@@ -113,6 +113,11 @@ function describe(e: unknown): string {
 }
 
 let loading: Promise<Sandbox> | null = null;
+
+/** A sandbox with its own limits (tests, the studio's Run button). */
+export async function createSandbox(limits: Limits = DEFAULT_LIMITS): Promise<Sandbox> {
+	return new Sandbox(await getQuickJS(), limits);
+}
 
 /** Load QuickJS once (about 500 KB of WebAssembly) and return the sandbox. */
 export function loadSandbox(limits?: Limits): Promise<Sandbox> {
