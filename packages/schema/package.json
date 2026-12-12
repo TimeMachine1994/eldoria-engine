@@ -1,0 +1,24 @@
+{
+  "name": "@eldoria/schema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Eldoria campaign document: Zod schemas, types, schema-version migrations and validation.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eldoria/engine": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

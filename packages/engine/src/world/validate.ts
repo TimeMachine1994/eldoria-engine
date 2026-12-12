@@ -14,7 +14,8 @@ export { KNOWN };
 const FACING_SET = new Set(['up', 'down', 'left', 'right']);
 const SHAPES = new Set(['circle', 'diamond', 'square', 'hex']);
 
-export function validateWorld(world: World, story: Story, known: typeof KNOWN = KNOWN): string[] {
+/** `spriteSheets`: sprite sheet file names the host app has (`<id>.json`), so NPCs may use art beyond the code-drawn figures. */
+export function validateWorld(world: World, story: Story, known: typeof KNOWN = KNOWN, spriteSheets: readonly string[] = []): string[] {
   const errors: string[] = [];
   const err = (where: string, msg: string): void => {
     errors.push(`${where}: ${msg}`);
@@ -110,8 +111,7 @@ export function validateWorld(world: World, story: Story, known: typeof KNOWN = 
     if (!n.name) err(w, 'needs a name');
     if (!n.look?.color) err(w, 'needs look.color');
     if (n.look && !SHAPES.has(n.look.shape)) err(w, `unknown shape "${n.look.shape}"`);
-    const sheets = typeof __SPRITE_FILES__ === 'undefined' ? [] : __SPRITE_FILES__;
-    if (n.look?.sprite !== undefined && !spritePixels(n.look.sprite).length && !sheets.includes(`${n.look.sprite}.json`)) err(w, `unknown sprite "${n.look.sprite}"`);
+    if (n.look?.sprite !== undefined && !spritePixels(n.look.sprite).length && !spriteSheets.includes(`${n.look.sprite}.json`)) err(w, `unknown sprite "${n.look.sprite}"`);
     if (!mapIds.has(n.home)) err(w, `home "${n.home}" is not a field map`);
     if (!n.codex) err(w, 'needs a codex id');
     if (!world.dialogues[id]) err(w, 'has no dialogue tree');
