@@ -15,6 +15,8 @@ build their own campaigns in the Studio. The first campaign is **Eldoria**, port
 | `packages/content-tutorial` | Learn to play: the drill yard tutorial campaign. |
 | `packages/sandbox` | QuickJS sandbox for GM scripts (effects and conditions only). |
 
+Live: <https://eldoria-engine.vercel.app> (deploys on every push to `main`).
+
 ## Run it
 
 ```sh
