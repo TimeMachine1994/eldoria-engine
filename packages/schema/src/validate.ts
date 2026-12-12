@@ -80,6 +80,8 @@ export function validateCampaign(c: Campaign): Issue[] {
 	const scripts = c.scripts.map((s) => s.id);
 	for (const line of validateStory(story, { fieldFlags: world.flags, scripts })) err('story', undefined, line);
 	const known = { shops: c.shops.map((s) => s.id), respec: ['shrine'], battles: c.encounters.map((e) => e.id), scripts };
-	for (const line of validateWorld(world, story, known)) err('world', undefined, line);
+	// Figures may also come from the campaign's own uploaded sprite sheets.
+	const sheets = c.assets.filter((a) => a.kind === 'sprite').map((a) => `${a.id}.json`);
+	for (const line of validateWorld(world, story, known, sheets)) err('world', undefined, line);
 	return out;
 }

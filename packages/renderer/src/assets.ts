@@ -20,6 +20,8 @@ export interface AssetManifest {
   tiles: string[];
   /** Painted map layers in maps/, keyed by painting id. */
   painted: Record<string, PaintedMap>;
+  /** Sprite sheets a campaign brings (uploaded art): figure id → image URL and its Phaser atlas data. */
+  sheets?: Record<string, { png: string; atlas: object }>;
 }
 
 let manifest: AssetManifest = { art: [], sprites: [], tiles: [], painted: {} };
@@ -29,3 +31,12 @@ export function configureAssets(m: Partial<AssetManifest>): void {
 }
 
 export const assets = (): AssetManifest => manifest;
+
+/** Every sprite sheet id available: the pack's files plus the campaign's own sheets. */
+export function sheetIds(): string[] {
+  const pack = manifest.sprites.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+  return [...new Set([...pack, ...Object.keys(manifest.sheets ?? {})])];
+}
+
+/** A file path relative to the pack, or an absolute URL (uploaded art) as is. */
+export const urlFor = (dir: string, file: string): string => (/^(https?:|data:|\/)/.test(file) ? file : `${dir}/${file}`);

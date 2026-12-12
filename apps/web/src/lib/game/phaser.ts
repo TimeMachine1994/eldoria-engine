@@ -5,9 +5,15 @@
 import Phaser from 'phaser';
 import { hiDpiCanvas } from '@eldoria/renderer/hidpi';
 import { configureAssets } from '@eldoria/renderer/assets';
+import { campaignPortrait } from './assets';
 
 export const PACK_BASE = '/packs/eldoria/';
 let configured = false;
+
+/** A campaign configured its own art (configureCampaignAssets): keep it. */
+export function markAssetsConfigured(): void {
+	configured = true;
+}
 
 function hasWebgl(): boolean {
 	try {
@@ -47,6 +53,8 @@ export function createGame(parent: HTMLElement, width: number, height: number): 
 /** A portrait image for a figure id from the pack, or null when the pack has none. */
 export function portraitUrl(figure: string | null | undefined): string | null {
 	if (!figure) return null;
+	const custom = campaignPortrait(figure);
+	if (custom) return custom;
 	const file = `${figure}-portrait.png`;
 	return __ELDORIA_PACK__.sprites.includes(file) ? `${PACK_BASE}sprites/${file}` : null;
 }

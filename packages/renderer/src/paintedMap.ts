@@ -7,7 +7,7 @@
  * since) draws its tile above the painting, so the picture never hides a change in the rules.
  */
 import type Phaser from 'phaser';
-import { assets } from './assets';
+import { assets, urlFor } from './assets';
 
 export interface PaintedMap {
   kind: 'battle' | 'field';
@@ -44,7 +44,7 @@ export function preloadPaintedMap(scene: Phaser.Scene, kind: PaintedMap['kind'],
   const p = paintedMapFor(kind, name);
   if (!p || scene.textures.exists(textureKey(p.id))) return;
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-  scene.load.image(textureKey(p.id), `maps/${paintingFile(p.map, dpr)}`);
+  scene.load.image(textureKey(p.id), urlFor('maps', paintingFile(p.map, dpr)));
 }
 
 /**

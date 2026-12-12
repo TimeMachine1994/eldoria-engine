@@ -1,6 +1,6 @@
 <!-- One running game: the field or a battle, with windows and talk over it. -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { GameController } from './controller.svelte';
 	import FieldView from './FieldView.svelte';
 	import BattleView from './BattleView.svelte';
@@ -12,8 +12,12 @@
 	import TalkBox from './TalkBox.svelte';
 	import Modal from './Modal.svelte';
 	import { applySettings } from './settings';
+	import { configureCampaignAssets } from './assets';
+	import { markAssetsConfigured } from './phaser';
 
 	let { game: ctl }: { game: GameController } = $props();
+	configureCampaignAssets(untrack(() => ctl.campaign));
+	markAssetsConfigured();
 	const top = $derived(ctl.overlays.at(-1) ?? null);
 
 	onMount(() => {

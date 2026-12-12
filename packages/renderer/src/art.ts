@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { assets } from './assets';
+import { assets, sheetIds } from './assets';
 import { crispTexture } from './hidpi';
 import { type TerrainId } from '@eldoria/engine/rules/terrain';
 
@@ -206,13 +206,17 @@ export function makeHeroTexture(scene: Phaser.Scene, key: string, color: number,
   g.destroy();
 }
 
-/** Sheets (public/sprites/<id>.png + <id>.json) this build has; vite.config.ts writes the list in at build time. */
-export const SPRITE_SHEETS: string[] = assets().sprites.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+/** Sheets available now: the pack's (sprites/<id>.png + <id>.json) and the campaign's uploaded ones. */
+export const spriteSheets = (): string[] => sheetIds();
 
 /** Queue every sprite sheet this build has. Call from a scene's preload(). */
 export function preloadSpriteSheets(scene: Phaser.Scene): void {
-  for (const id of SPRITE_SHEETS) {
-    if (!scene.textures.exists(`sheet-${id}`)) scene.load.atlas(`sheet-${id}`, `sprites/${id}.png`, `sprites/${id}.json`);
+  const custom = assets().sheets ?? {};
+  for (const id of spriteSheets()) {
+    if (scene.textures.exists(`sheet-${id}`)) continue;
+    const c = custom[id];
+    if (c) scene.load.atlas(`sheet-${id}`, c.png, c.atlas);
+    else scene.load.atlas(`sheet-${id}`, `sprites/${id}.png`, `sprites/${id}.json`);
   }
 }
 
