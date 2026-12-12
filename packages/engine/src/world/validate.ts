@@ -15,7 +15,8 @@ const FACING_SET = new Set(['up', 'down', 'left', 'right']);
 const SHAPES = new Set(['circle', 'diamond', 'square', 'hex']);
 
 /** `spriteSheets`: sprite sheet file names the host app has (`<id>.json`), so NPCs may use art beyond the code-drawn figures. */
-export function validateWorld(world: World, story: Story, known: typeof KNOWN = KNOWN, spriteSheets: readonly string[] = []): string[] {
+export function validateWorld(world: World, story: Story, known: typeof KNOWN & { scripts?: readonly string[] } = KNOWN, spriteSheets: readonly string[] = []): string[] {
+  const scriptIds = new Set(known.scripts ?? []);
   const errors: string[] = [];
   const err = (where: string, msg: string): void => {
     errors.push(`${where}: ${msg}`);
@@ -65,7 +66,11 @@ export function validateWorld(world: World, story: Story, known: typeof KNOWN = 
       return;
     }
     if ('party_has' in sc) return;
-    if (!('flag' in sc)) return err(where, 'condition has no flag, quest, party_has, memory, seen, here, all, any or none');
+    if ('script' in sc) {
+      if (!scriptIds.has(sc.script)) err(where, `unknown script "${sc.script}"`);
+      return;
+    }
+    if (!('flag' in sc)) return err(where, 'condition has no flag, quest, party_has, script, memory, seen, here, all, any or none');
     const def = flags[sc.flag];
     if (!def) return err(where, `unknown flag "${sc.flag}"`);
     for (const v of [sc.is, sc.not, ...(sc.in ?? [])]) if (v !== undefined) checkValue(where, sc.flag, v);
@@ -95,6 +100,7 @@ export function validateWorld(world: World, story: Story, known: typeof KNOWN = 
         checkEffects(`${where} (check success)`, e.check.on_success);
         checkEffects(`${where} (check fail)`, e.check.on_fail);
       }
+      else if ('script' in e) { if (!scriptIds.has(e.script.id)) err(where, `unknown script "${e.script.id}"`); }
       else err(where, `unknown effect "${keys[0]}"`);
     }
   };

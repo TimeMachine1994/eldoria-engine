@@ -12,7 +12,8 @@
 	onMount(async () => {
 		try {
 			const campaign = await loadCampaign(data.run.versionId);
-			ctl = new GameController(data.run.id, campaign, structuredClone(data.state));
+			const sandbox = campaign.scripts.length ? await (await import('@eldoria/sandbox')).loadSandbox() : undefined;
+			ctl = new GameController(data.run.id, campaign, structuredClone(data.state), sandbox);
 		} catch (e) {
 			error = (e as Error).message;
 		}

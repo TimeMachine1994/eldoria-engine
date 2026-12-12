@@ -24,6 +24,7 @@ export const Condition: z.ZodType<ConditionT> = z.lazy(() =>
 		z.object({ none: z.array(Condition) }),
 		z.object({ quest: z.string(), is: QuestStatus }),
 		z.object({ party_has: z.string() }),
+		z.object({ script: z.string(), args: z.record(z.string(), Value).optional() }).strict(),
 		FlagTest
 	])
 ) as z.ZodType<ConditionT>;
@@ -39,7 +40,8 @@ export const Effect: z.ZodType<EffectT> = z.lazy(() =>
 		z.object({ map: z.string() }).strict(),
 		z.object({
 			check: z.object({ skill: z.string(), dc: z.number().int(), on_success: z.array(Effect), on_fail: z.array(Effect) })
-		}).strict()
+		}).strict(),
+		z.object({ script: z.object({ id: z.string(), args: z.record(z.string(), Value).optional() }) }).strict()
 	])
 ) as z.ZodType<EffectT>;
 

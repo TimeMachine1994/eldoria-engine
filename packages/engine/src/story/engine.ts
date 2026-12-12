@@ -14,6 +14,10 @@ import type {
   TriggerEvent,
   Value,
 } from './types';
+import { MAX_SCRIPT_DEPTH, scriptHost } from './scripts';
+
+let scriptDepth = 0;
+const noDice = (): number => 10;
 
 /** A d20 source. The game passes its seeded Rng; tests pass fixed rolls. */
 export type D20 = () => number;
@@ -36,6 +40,16 @@ export function test(cond: Condition | undefined, state: StoryState): boolean {
   if ('none' in cond) return !cond.none.some((c) => test(c, state));
   if ('quest' in cond) return state.quests[cond.quest] === cond.is;
   if ('party_has' in cond) return state.party.includes(cond.party_has);
+  if ('script' in cond) {
+    const h = scriptHost();
+    if (!h || scriptDepth >= MAX_SCRIPT_DEPTH) return false;
+    scriptDepth++;
+    try {
+      return h.condition({ id: cond.script, args: cond.args ?? {}, state, d20: noDice });
+    } finally {
+      scriptDepth--;
+    }
+  }
   const v = state.flags[cond.flag];
   if (cond.is !== undefined && v !== cond.is) return false;
   if (cond.not !== undefined && v === cond.not) return false;
@@ -65,6 +79,16 @@ export function apply(story: Story, state: StoryState, effects: Effect[], d20: D
     else if ('check' in e) {
       const total = d20() + (state.skills[e.check.skill] ?? 0);
       apply(story, state, total >= e.check.dc ? e.check.on_success : e.check.on_fail, d20);
+    }
+    else if ('script' in e) {
+      const h = scriptHost();
+      if (!h || scriptDepth >= MAX_SCRIPT_DEPTH) continue;
+      scriptDepth++;
+      try {
+        apply(story, state, h.effect({ id: e.script.id, args: e.script.args ?? {}, state, d20 }), d20);
+      } finally {
+        scriptDepth--;
+      }
     }
   }
   refreshQuests(story, state);

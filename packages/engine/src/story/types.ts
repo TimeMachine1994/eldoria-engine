@@ -15,7 +15,9 @@ export type Condition =
   | { none: Condition[] }
   | FlagTest
   | { quest: string; is: QuestStatus }
-  | { party_has: string };
+  | { party_has: string }
+  /** A GM script (campaign scripts, hook `condition`) decides; it runs in the sandbox and returns true or false. */
+  | { script: string; args?: Record<string, Value> };
 
 export interface FlagTest {
   flag: string;
@@ -35,7 +37,9 @@ export type Effect =
   | { offer: string }
   | { battle: string }
   | { map: string }
-  | { check: SkillCheck };
+  | { check: SkillCheck }
+  /** A GM script (hook `effect`) returns more effects to apply; it runs in the sandbox (packages/sandbox). */
+  | { script: { id: string; args?: Record<string, Value> } };
 
 export interface SkillCheck {
   skill: string;

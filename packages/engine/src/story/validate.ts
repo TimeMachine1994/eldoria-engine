@@ -15,7 +15,8 @@ import {
  * exists and that every value fits its flag. Returns one line per problem;
  * an empty list means the data is good.
  */
-export function validate(story: Story, opts: { fieldFlags?: Record<string, FlagDef> } = {}): string[] {
+export function validate(story: Story, opts: { fieldFlags?: Record<string, FlagDef>; scripts?: readonly string[] } = {}): string[] {
+  const scriptIds = new Set(opts.scripts ?? []);
   const errors: string[] = [];
   /** Story flags plus the field's own flags (world/flags.yaml), which the field sets and the story may read. */
   const field = opts.fieldFlags ?? {};
@@ -51,7 +52,11 @@ export function validate(story: Story, opts: { fieldFlags?: Record<string, FlagD
       return;
     }
     if ('party_has' in c) return;
-    if (!('flag' in c)) return err(where, `condition has no flag, quest, party_has, all, any or none`);
+    if ('script' in c) {
+      if (!scriptIds.has(c.script)) err(where, `unknown script "${c.script}"`);
+      return;
+    }
+    if (!('flag' in c)) return err(where, `condition has no flag, quest, party_has, script, all, any or none`);
     const def = flags[c.flag];
     if (!def) return err(where, `unknown flag "${c.flag}"`);
     used.add(c.flag);
@@ -84,6 +89,7 @@ export function validate(story: Story, opts: { fieldFlags?: Record<string, FlagD
         checkEffects(`${where} (check success)`, e.check.on_success);
         checkEffects(`${where} (check fail)`, e.check.on_fail);
       }
+      else if ('script' in e) { if (!scriptIds.has(e.script.id)) err(where, `unknown script "${e.script.id}"`); }
       else err(where, `unknown effect "${keys[0]}"`);
     }
   };

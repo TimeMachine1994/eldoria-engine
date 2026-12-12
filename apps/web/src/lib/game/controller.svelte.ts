@@ -21,6 +21,9 @@ import type { Cutscene } from '@eldoria/engine/story/types';
 import type { ObjectKind } from '@eldoria/engine/world/types';
 import { encounterContext, toStory, toWorld, type Campaign } from '@eldoria/schema';
 import { encounterAftermath, openEncounter } from '@eldoria/engine/campaign/play';
+import { setScriptHost } from '@eldoria/engine/story/scripts';
+import type { Sandbox } from '@eldoria/sandbox';
+import { scriptHostFor } from '@eldoria/sandbox/host';
 
 export type Overlay =
 	| { kind: 'talk'; npc: string }
@@ -58,8 +61,18 @@ export class GameController {
 	constructor(
 		readonly runId: string,
 		readonly campaign: Campaign,
-		state: GameState
+		state: GameState,
+		sandbox?: Sandbox
 	) {
+		setScriptHost(
+			sandbox && campaign.scripts.length
+				? scriptHostFor(sandbox, campaign, {
+						onLog: (id, line, error) => (error ? console.warn : console.info)(`[script ${id}] ${line}`),
+						party: () =>
+							this.session.state.party.members.map((m) => ({ id: m.id, name: m.name, cls: m.cls, race: m.race, level: m.level, hp: m.hp }))
+					})
+				: null
+		);
 		this.world = toWorld(campaign);
 		this.story = withWorldFlags(toStory(campaign), this.world);
 		this.session = new Session(state, this.story);
@@ -81,6 +94,7 @@ export class GameController {
 	}
 
 	dispose(): void {
+		setScriptHost(null);
 		if (this.clock) clearInterval(this.clock);
 		if (this.saveTimer) clearTimeout(this.saveTimer);
 		void this.flush();
