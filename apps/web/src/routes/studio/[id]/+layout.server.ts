@@ -1,5 +1,6 @@
 import { ENTITY_KINDS, SINGLETON_KINDS } from '@eldoria/schema';
 import { assemble, check, ownedCampaign } from '#lib/server/studio.ts';
+import { listKeys, PROVIDERS } from '#lib/server/ai/keys.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ params, locals, depends }) => {
@@ -12,6 +13,7 @@ export const load: LayoutServerLoad = async ({ params, locals, depends }) => {
 		campaign: { id: c.id, title: c.title, visibility: c.visibility, slug: c.slug, latestVersionId: c.latestVersionId },
 		counts,
 		singletons: SINGLETON_KINDS,
-		issues
+		issues,
+		ai: (await listKeys(locals.user!.id)).map((k) => PROVIDERS.find((p) => p.id === k.provider)!).filter(Boolean)
 	};
 };

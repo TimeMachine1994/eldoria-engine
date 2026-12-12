@@ -13,6 +13,7 @@
 	import EncounterEditor from '#lib/studio/EncounterEditor.svelte';
 	import DialogueGraph from '#lib/studio/DialogueGraph.svelte';
 	import ScriptEditor from '#lib/studio/ScriptEditor.svelte';
+	import AiAssist from '#lib/studio/AiAssist.svelte';
 	import { BATTLE_SWATCHES } from '#lib/studio/terrain.ts';
 	import { deleteEntity, labelOf, saveEntity } from '#lib/studio/api.ts';
 	import type { PageProps } from './$types';
@@ -27,6 +28,15 @@
 	let message = $state('');
 	let saveIssues = $state<string[]>([]);
 	const VISUAL = ['fieldMaps', 'battleMaps', 'encounters', 'dialogues', 'scripts'];
+	const AI: Record<string, string> = { scripts: 'script', dialogues: 'dialogues', quests: 'quests', npcs: 'npcs', encounters: 'encounters', cutscenes: 'cutscenes', battleMaps: 'battleMaps', fieldMaps: 'fieldMaps', monsters: 'monsters', choices: 'choices' };
+	let editorKey = $state(0);
+	function applyDraft(v: unknown) {
+		const keepId = !data.singleton && entityId !== 'new' && v && typeof v === 'object' && 'id' in (v as object);
+		value = keepId ? { ...(v as object), id: (value as { id: string }).id } : v;
+		if (data.kind === 'scripts' && value && typeof value === 'object') value = { name: (value as { description?: string }).description?.slice(0, 60) || entityId, ...(value as object), id: (data.value as { id: string }).id };
+		editorKey += 1;
+		touch();
+	}
 	let tab = $state<'visual' | 'json'>(untrack(() => (VISUAL.includes(data.kind) ? 'visual' : 'json')));
 	const base = $derived(`/studio/${data.campaign.id}`);
 	const problems = $derived(data.issues.filter((i) => i.kind === data.kind && (i.entityId === entityId || data.singleton)));
@@ -84,6 +94,11 @@
 	</ul>
 {/if}
 
+{#if AI[data.kind]}
+	<AiAssist campaignId={data.campaign.id} kind={AI[data.kind]} current={value} providers={data.ai} onApply={applyDraft} />
+{/if}
+
+{#key editorKey}
 <div class="editor" role="tabpanel">
 	{#if tab === 'json'}
 		<JsonEditor bind:value onChange={touch} />
@@ -107,6 +122,7 @@
 		<ScriptEditor bind:value onChange={touch} flags={data.ctx.flags as never} />
 	{/if}
 </div>
+{/key}
 
 <SaveBar {dirty} {busy} {message} issues={saveIssues} onSave={save}>
 	{#snippet extra()}
