@@ -13,7 +13,7 @@ import { toStory, toWorld } from '@eldoria/schema';
 import { withWorldFlags } from '@eldoria/engine/world/load';
 import { db } from '#lib/server/db/index.ts';
 import { run, saveSlot, type SlotId } from '#lib/server/db/schema.ts';
-import { campaignFor } from '#lib/server/campaigns.ts';
+import { campaignFor, canPlay } from '#lib/server/campaigns.ts';
 
 export type QuickStart = 'suggested' | 'haterades';
 export const SLOT_IDS: SlotId[] = ['auto', 'slot1', 'slot2', 'slot3'];
@@ -29,8 +29,9 @@ function withFigures(members: Character[]): Character[] {
 
 /** A new run with a ready party, saved to its autosave slot. Returns the run id. */
 export async function createRun(userId: string, opts: { versionId: string; start: QuickStart; name: string; tutorial: boolean; seed?: number }) {
-	const campaign = await campaignFor(opts.versionId);
-	if (!campaign) error(404, 'That campaign does not exist.');
+	if (!(await canPlay(opts.versionId, userId))) error(404, 'That campaign does not exist.');
+	const campaign = await campaignFor(opts.versionId, userId);
+	if (!campaign) error(400, 'This campaign has problems to fix before it can be played. Open it in the Studio.');
 	const seed = (opts.seed ?? Math.floor(Math.random() * 0x7fffffff)) >>> 0;
 	const rng = new Rng(seed ^ 0x5eed);
 	const members = opts.start === 'haterades' ? randomHaterades(() => rng.next()) : withFigures(suggestedParty());
@@ -81,7 +82,7 @@ export async function writeSave(runId: string, slot: SlotId, state: GameState) {
 		.values(values)
 		.onConflictDoUpdate({ target: [saveSlot.runId, saveSlot.slot], set: values });
 	const r = await db.query.run.findFirst({ where: eq(run.id, runId) });
-	const campaign = r ? await campaignFor(r.campaignVersionId) : null;
+	const campaign = r ? await campaignFor(r.campaignVersionId, r.userId) : null;
 	const finished = !!campaign?.quests.some((q) => q.main && state.story.quests[q.id] === 'done');
 	await db
 		.update(run)

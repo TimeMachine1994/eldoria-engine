@@ -3,12 +3,13 @@
 	premade Haterades. The tutorial switch defaults on for a first run. One primary button.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { Button, Panel, NightScene } from '#lib/ui/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let start = $state<'suggested' | 'haterades'>('suggested');
+	let start = $state<'suggested' | 'haterades'>(untrack(() => (data.modes.includes('custom') ? 'suggested' : 'haterades')));
 	let busy = $state(false);
 </script>
 
@@ -32,16 +33,20 @@
 			<p class="dim">{data.blurb}</p>
 			<fieldset class="cards">
 				<legend>Your party</legend>
+				{#if data.modes.includes('custom')}
 				<label class="card" class:sel={start === 'suggested'}>
 					<input type="radio" name="start" value="suggested" bind:group={start} />
 					<strong>Your own heroes</strong>
 					<span>A fighter, a rogue, a wizard and a cleric, ready at level 3. The Haterades are your rivals.</span>
 				</label>
+				{/if}
+				{#if data.modes.includes('haterades')}
 				<label class="card" class:sel={start === 'haterades'}>
 					<input type="radio" name="start" value="haterades" bind:group={start} />
 					<strong>The Haterades</strong>
 					<span>Four of the seven premade heroes, picked at random. The simplest way in.</span>
 				</label>
+				{/if}
 			</fieldset>
 			<label class="field">
 				<span>Run name <span class="dim">(optional)</span></span>

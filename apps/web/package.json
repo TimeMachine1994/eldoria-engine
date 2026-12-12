@@ -49,12 +49,14 @@
 		"vitest": "^5.1.0"
 	},
 	"dependencies": {
+		"@eldoria/content-eldoria": "workspace:*",
+		"@eldoria/content-tutorial": "workspace:*",
 		"@eldoria/engine": "workspace:*",
 		"@eldoria/renderer": "workspace:*",
+		"@eldoria/sandbox": "workspace:*",
 		"@eldoria/schema": "workspace:*",
-		"@eldoria/content-eldoria": "workspace:*",
-		"phaser": "3.90.0",
-		"@eldoria/content-tutorial": "workspace:*",
-		"@eldoria/sandbox": "workspace:*"
+		"@vercel/blob": "2.9.0",
+		"@xyflow/svelte": "2.0.3",
+		"phaser": "3.90.0"
 	}
 }

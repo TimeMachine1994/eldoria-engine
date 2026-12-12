@@ -1,13 +1,19 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createRun, type QuickStart } from '#lib/server/runs.ts';
-import { DEFAULT_VERSION, builtinCampaigns } from '#lib/server/campaigns.ts';
+import { DEFAULT_VERSION, campaignFor, canPlay } from '#lib/server/campaigns.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ url }) => {
+export const load: PageServerLoad = async ({ url, locals }) => {
 	const versionId = url.searchParams.get('campaign') ?? DEFAULT_VERSION;
-	const found = builtinCampaigns().find((c) => c.versionId === versionId);
+	const found = (await canPlay(versionId, locals.user!.id)) ? await campaignFor(versionId, locals.user!.id) : null;
 	if (!found) redirect(303, '/home');
-	return { versionId, title: found.campaign.meta.title, blurb: found.campaign.meta.blurb, tutorial: url.searchParams.get('tutorial') === '1' };
+	return {
+		versionId,
+		title: found.meta.title,
+		blurb: found.meta.blurb,
+		modes: found.meta.party.modes,
+		tutorial: url.searchParams.get('tutorial') === '1'
+	};
 };
 
 export const actions: Actions = {

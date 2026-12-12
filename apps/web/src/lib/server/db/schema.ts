@@ -73,6 +73,8 @@ export const campaignVersion = sqliteTable(
 			.references(() => campaign.id, { onDelete: 'cascade' }),
 		number: integer('number').notNull(),
 		blobUrl: text('blob_url').notNull(),
+		/** The compiled document, kept here when Blob storage is not configured (dev). */
+		document: json<unknown>('document'),
 		contentHash: text('content_hash').notNull(),
 		schemaVersion: integer('schema_version').notNull(),
 		changelog: text('changelog').notNull().default(''),

@@ -1,0 +1,1 @@
+ALTER TABLE `campaign_version` ADD `document` text;

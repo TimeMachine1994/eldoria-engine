@@ -17,8 +17,9 @@ test('sign up, start a run, talk, open the menu, fight, and the game saves to th
 	await page.waitForURL('**/home');
 	await expect(page.getByRole('heading', { name: /Welcome back, Tester/ })).toBeVisible();
 
-	await page.getByRole('link', { name: 'Start playing' }).click();
-	await page.waitForURL('**/runs/new**', { waitUntil: 'networkidle' });
+	// A first "Start playing" opens the tutorial; this test plays Eldoria itself.
+	await expect(page.getByRole('link', { name: 'Start playing' })).toHaveAttribute('href', /builtin:tutorial/);
+	await page.goto('/runs/new', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Set out' }).click();
 	await page.waitForURL('**/play/**');
 	await page.waitForFunction(() => !!(window as unknown as { __eldoria?: Ctl }).__eldoria);

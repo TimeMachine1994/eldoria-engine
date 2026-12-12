@@ -7,3 +7,4 @@ export * from './campaign';
 export * from './validate';
 export * from './migrate';
 export * from './adapters';
+export * from './entities';
