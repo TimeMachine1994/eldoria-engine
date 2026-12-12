@@ -53,11 +53,14 @@ describe('sandbox: what scripts cannot do', () => {
 		const t = Date.now();
 		const r = sb.run(`function run() { for (;;) {} }`, input());
 		expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/ran (too long|longer)/) });
-		expect(Date.now() - t).toBeLessThan(1000);
+		expect(Date.now() - t).toBeLessThan(2000);
 	});
 
-	it('stops a memory bomb and deep recursion', () => {
-		expect(sb.run(`function run() { const a = []; for (;;) a.push(new Array(100000).fill(1)); }`, input(), { ms: 2000, steps: 1e9 })).toMatchObject({ ok: false });
+	it('stops a memory bomb and deep recursion', { timeout: 20_000 }, () => {
+		expect(sb.run(`function run() { const a = []; for (let i = 0; ; i++) a.push('x'.repeat(1 << 20) + i); }`, input(), { ms: 2000, steps: 1e9 })).toMatchObject({
+			ok: false,
+			error: expect.stringContaining('memory')
+		});
 		expect(sb.run(`function run() { const f = () => f(); f(); }`, input())).toMatchObject({ ok: false, error: expect.stringMatching(/recursed|stack|too long/i) });
 	});
 

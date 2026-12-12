@@ -14,7 +14,14 @@ export interface HostOptions {
 
 export function scriptHostFor(sandbox: Sandbox, campaign: Pick<Campaign, 'scripts'>, opts: HostOptions = {}): ScriptHost {
 	const byId = new Map(campaign.scripts.map((s) => [s.id, s]));
+	/**
+	 * Scripts switched off for this session. QuickJS cannot interrupt one huge native allocation (a memory bomb
+	 * spends seconds in garbage collection before it fails), so a script that overruns its budget badly runs once
+	 * and never again until reload.
+	 */
+	const disabled = new Set<string>();
 	const call = (c: ScriptCall, hook: 'effect' | 'condition') => {
+		if (disabled.has(c.id)) return null;
 		const s = byId.get(c.id);
 		if (!s) {
 			opts.onLog?.(c.id, `No script called "${c.id}".`, true);
@@ -25,7 +32,12 @@ export function scriptHostFor(sandbox: Sandbox, campaign: Pick<Campaign, 'script
 			return null;
 		}
 		const seed = (c.d20() * 0x9e3779b1) ^ (Object.keys(c.state.flags).length * 0x85ebca6b);
+		const started = Date.now();
 		const r = sandbox.run(s.source, { flags: c.state.flags, quests: c.state.quests, args: c.args, party: opts.party?.() ?? [], seed });
+		if (Date.now() - started > sandbox.limits.ms * 4) {
+			disabled.add(c.id);
+			opts.onLog?.(c.id, `Script "${c.id}" took ${Date.now() - started} ms and is switched off until the game reloads.`, true);
+		}
 		for (const l of r.logs) opts.onLog?.(c.id, l);
 		if (!r.ok) opts.onLog?.(c.id, r.error, true);
 		return r.ok ? r : null;
