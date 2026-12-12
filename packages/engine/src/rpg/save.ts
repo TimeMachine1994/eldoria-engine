@@ -8,7 +8,7 @@
  * objects with the game that saved it.
  */
 import { validPrologue } from './prologue';
-import { DEFAULT_SETTINGS, GameState, SAVE_VERSION, SaveMeta, Settings } from './types';
+import { DEFAULT_SETTINGS, type GameState, SAVE_VERSION, type SaveMeta, type Settings } from './types';
 import { ITEMS } from './items';
 import { CLASSES, RACES } from './srd';
 

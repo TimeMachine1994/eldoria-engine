@@ -4,7 +4,7 @@
  */
 import { FIRE_BEETLE, GHOUL, MUMMY, monster, SCENARIO_UNITS } from '../data/roster';
 import { GRAVEWATCH_FORD } from '../data/maps';
-import { Battle, Setup } from '../rules/battle';
+import { Battle, type Setup } from '../rules/battle';
 import { DuelBattle, duelResultLines, duelSetup, owlRoostSetup, startDuel, startOwlRoost, withSupports } from './arenas';
 import { supportTable } from './camp';
 import { partyUnitDefs } from './character';

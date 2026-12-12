@@ -49,6 +49,10 @@
 		"vitest": "^5.1.0"
 	},
 	"dependencies": {
-		"@eldoria/engine": "workspace:*"
+		"@eldoria/engine": "workspace:*",
+		"@eldoria/renderer": "workspace:*",
+		"@eldoria/schema": "workspace:*",
+		"@eldoria/content-eldoria": "workspace:*",
+		"phaser": "3.90.0"
 	}
 }

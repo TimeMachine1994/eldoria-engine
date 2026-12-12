@@ -1,7 +1,7 @@
 import { FIRE_BEETLE, GHOUL, HATERADES, monster } from '../src/data/roster';
 import { Battle } from '../src/rules/battle';
-import { GridMap, Pos } from '../src/rules/grid';
-import { UnitDef } from '../src/rules/units';
+import { GridMap, type Pos } from '../src/rules/grid';
+import { type UnitDef } from '../src/rules/units';
 
 export const hero = (id: string): UnitDef => {
   const h = HATERADES.find((x) => x.id === id);

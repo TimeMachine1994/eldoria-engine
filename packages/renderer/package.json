@@ -1,0 +1,21 @@
+{
+  "name": "@eldoria/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phaser scenes that draw the field and the battle board. All UI (HUD, menus, dialogue) is the host app's.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@eldoria/engine": "workspace:*",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

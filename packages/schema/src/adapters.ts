@@ -3,6 +3,7 @@
  * campaign document unchanged, and conversions between the schema's monster blocks and the engine's UnitDef.
  */
 import type { Story } from '@eldoria/engine/story/types';
+import type { EncounterContext } from '@eldoria/engine/campaign/encounter';
 import type { World, WorldMap } from '@eldoria/engine/world/types';
 import type { UnitDef, Attack as EngineAttack } from '@eldoria/engine/rules/units';
 import { parseCrit, parseDice, type CritSpec, type DiceExpr } from '@eldoria/engine/rules/dice';
@@ -82,7 +83,7 @@ export function unitToMonster(u: Omit<UnitDef, 'id' | 'name' | 'short'> & Partia
 }
 
 /** What the engine's encounter builder needs from a campaign: monsters and battle maps by id. */
-export function encounterContext(c: Campaign): import('@eldoria/engine/campaign/encounter').EncounterContext {
+export function encounterContext(c: Campaign): EncounterContext {
 	const monsters = new Map([...c.monsters, ...c.premadeHeroes].map((m) => [m.id, m]));
 	const maps = new Map(c.battleMaps.map((m) => [m.id, m]));
 	return {

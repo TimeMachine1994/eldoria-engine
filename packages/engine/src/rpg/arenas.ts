@@ -7,7 +7,7 @@
  *   hit points left; a tie goes to Theodogre, because the accuser has to prove the case.
  */
 import { DUEL_FOE_SQUARE, DUEL_HERO_SQUARE, marketSquare, theodogre } from '../data/arenas';
-import { Battle, Outcome, Setup } from '../rules/battle';
+import { Battle, type Outcome, type Setup } from '../rules/battle';
 import { parseCrit, parseDice } from '../rules/dice';
 import { GridMap, type Pos } from '../rules/grid';
 import type { Side, UnitDef } from '../rules/units';

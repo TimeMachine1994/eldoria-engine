@@ -11,7 +11,7 @@
  * - Any other square in reach: a move, or a double move.
  */
 import { SPELLS, type Battle, type Command } from '../rules/battle';
-import { adjacent, key, Pos, Reach, samePos } from '../rules/grid';
+import { adjacent, key, type Pos, type Reach, samePos } from '../rules/grid';
 import type { SpellId, Unit } from '../rules/units';
 import { trailTo } from './route';
 

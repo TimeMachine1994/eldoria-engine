@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentHint, hintFor, onEvent, startTutorial, TUTORIAL_STEPS, TutorialEvent } from '../src/rpg/tutorial';
+import { currentHint, hintFor, onEvent, startTutorial, TUTORIAL_STEPS, type TutorialEvent } from '../src/rpg/tutorial';
 import type { TutorialState } from '../src/rpg/types';
 
 const fresh = (): TutorialState => ({ status: 'unasked', step: 0, tipsShown: [] });

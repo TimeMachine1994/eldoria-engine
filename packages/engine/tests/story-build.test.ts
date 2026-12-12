@@ -14,7 +14,7 @@ import type { Party, PartyMode } from '../src/rpg/types';
 import { apply, choose, promptFor, sceneLines, sceneSpeakers } from '../src/story/engine';
 import { buildStory } from '../src/story/load';
 import type { Effect } from '../src/story/types';
-import { DialogueRun, startDialogue } from '../src/world/dialogue';
+import { type DialogueRun, startDialogue } from '../src/world/dialogue';
 import { activeNpcs, activeObjects, exitAt, exitTarget, parseField, path, blockersFor, spawnPos, triggerAt } from '../src/world/field';
 import { buildWorld, withWorldFlags } from '../src/world/load';
 import { battlesReachable, mapsFrom, questDeadEnds } from '../src/world/reach';

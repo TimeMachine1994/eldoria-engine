@@ -1,6 +1,6 @@
-import { Battle } from './battle';
-import { adjacent, DIRS, distanceSquares, key, Pos, Reach, samePos } from './grid';
-import { Attack, SpellId, Unit } from './units';
+import { type Battle } from './battle';
+import { adjacent, DIRS, distanceSquares, key, type Pos, type Reach, samePos } from './grid';
+import { type Attack, type SpellId, type Unit } from './units';
 
 /**
  * Simple deterministic tactics for one creature's turn, issued as commands.

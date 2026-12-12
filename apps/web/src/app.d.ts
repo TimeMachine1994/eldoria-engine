@@ -10,3 +10,8 @@ declare global {
 }
 
 export {};
+
+declare global {
+	/** Files in the built-in Eldoria art pack (vite.config.ts). */
+	const __ELDORIA_PACK__: import('@eldoria/renderer/assets').AssetManifest;
+}

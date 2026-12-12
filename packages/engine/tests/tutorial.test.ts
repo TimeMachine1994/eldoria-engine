@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { entry } from '../src/rpg/codex';
 import {
-  currentHint, declineTutorial, hintText, onEvent, skipTutorial, startTutorial, tipFor, TIPS, TUTORIAL_STEPS, TutorialEvent,
+  currentHint, declineTutorial, hintText, onEvent, skipTutorial, startTutorial, tipFor, TIPS, TUTORIAL_STEPS, type TutorialEvent,
 } from '../src/rpg/tutorial';
 import type { TutorialState } from '../src/rpg/types';
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newGameState, Session } from '../src/rpg/session';
 import type { PartyMode } from '../src/rpg/types';
 import { buildStory } from '../src/story/load';
-import { choiceHint, DialogueRun, hasNews, startDialogue } from '../src/world/dialogue';
+import { choiceHint, type DialogueRun, hasNews, startDialogue } from '../src/world/dialogue';
 import { SHRINE } from '../src/rpg/respec';
 import { buildWorld, ensureWorldFlags, withWorldFlags } from '../src/world/load';
 import { changeStanding, memoryOf } from '../src/world/npcs';

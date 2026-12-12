@@ -1,5 +1,5 @@
 import { parseCrit, parseDice } from '../rules/dice';
-import { GridMap, Pos } from '../rules/grid';
+import { GridMap, type Pos } from '../rules/grid';
 import type { UnitDef } from '../rules/units';
 
 /**

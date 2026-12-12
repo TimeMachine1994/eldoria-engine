@@ -6,7 +6,7 @@ import { battleResultLines, battleSetup, FIELD_BATTLES, startFieldBattle, storyE
 import { premadeParty, startingBag, suggestedParty } from '../src/rpg/character';
 import type { Party, Settings } from '../src/rpg/types';
 import { autoBattle } from '../src/rules/ai';
-import { fromKey, GridMap, key, neighbors, Pos } from '../src/rules/grid';
+import { fromKey, GridMap, key, neighbors, type Pos } from '../src/rules/grid';
 import { TERRAIN } from '../src/rules/terrain';
 import { choose, fire, newState } from '../src/story/engine';
 import { buildStory } from '../src/story/load';

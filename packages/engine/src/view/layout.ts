@@ -105,3 +105,12 @@ export function squareOnScreen(L: Layout, winW: number, winH: number, zoom: numb
 
 /** Zoom at the start of a turn on a phone: at least this much, so squares are big enough to tap. */
 export const PHONE_MIN_ZOOM = 1.3;
+
+/**
+ * The Eldoria engine's layout: the canvas is only the map, and the host app draws the HUD around it in HTML.
+ * `touch` turns on the phone camera (zoom to the move range each turn).
+ */
+export function canvasLayout(w: number, h: number, touch: boolean): Layout {
+  const kind: LayoutKind = !touch ? 'desktop' : w > h ? 'landscape' : 'portrait';
+  return { kind, w, h, map: { x: 0, y: 0, w, h }, hud: { x: 0, y: h, w, h: 0 }, phone: touch };
+}

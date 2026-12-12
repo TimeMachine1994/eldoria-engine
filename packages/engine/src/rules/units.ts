@@ -1,5 +1,5 @@
-import { CritSpec, DiceExpr, parseCrit, parseDice } from './dice';
-import { Pos } from './grid';
+import { type CritSpec, type DiceExpr, parseCrit, parseDice } from './dice';
+import { type Pos } from './grid';
 
 export type Side = 'haterades' | 'monsters';
 export type CreatureType = 'humanoid' | 'undead' | 'vermin';

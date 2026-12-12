@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MUMMY, monster } from '../src/data/roster';
 import { takeAiTurn } from '../src/rules/ai';
-import { Battle } from '../src/rules/battle';
+import { type Battle } from '../src/rules/battle';
 import { FIGHTS, newBattle, nextFight } from '../src/scenario';
 import { at, brannoc, ilsabet, OPEN, pell, rigged } from './helpers';
 

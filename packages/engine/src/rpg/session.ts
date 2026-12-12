@@ -6,7 +6,7 @@ import { partySkills } from './character';
 import { Rng } from '../rules/rng';
 import { apply, choose, newState } from '../story/engine';
 import type { Effect, Story } from '../story/types';
-import { DEFAULT_SETTINGS, GameState, Party, SAVE_VERSION } from './types';
+import { DEFAULT_SETTINGS, type GameState, type Party, SAVE_VERSION } from './types';
 
 export type Listener = (s: GameState) => void;
 

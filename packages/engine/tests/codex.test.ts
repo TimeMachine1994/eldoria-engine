@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOUSE_RULES } from '../src/rules/houseRules';
-import { TERRAIN, TerrainId } from '../src/rules/terrain';
+import { TERRAIN, type TerrainId } from '../src/rules/terrain';
 import { SPELLS } from '../src/rules/battle';
 import {
   allEntries, CATEGORIES, classEntryId, entry, houseRuleEntryId, isOpen, linkify, monsterEntryId, npcEntryId,

@@ -1,4 +1,4 @@
-import { LEGEND, TERRAIN, Terrain, TerrainId } from './terrain';
+import { LEGEND, TERRAIN, type Terrain, type TerrainId } from './terrain';
 
 export interface Pos {
   x: number;

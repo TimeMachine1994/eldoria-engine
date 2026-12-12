@@ -1,4 +1,4 @@
-import { Rng } from './rng';
+import { type Rng } from './rng';
 
 export interface DiceExpr {
   count: number;

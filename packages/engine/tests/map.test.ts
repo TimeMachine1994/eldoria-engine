@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GRAVEWATCH_FORD, MAPS } from '../src/data/maps';
 import { SCENARIO_UNITS } from '../src/data/roster';
 import { FIGHTS } from '../src/scenario';
-import { GridMap, key, neighbors, Pos } from '../src/rules/grid';
+import { GridMap, key, neighbors, type Pos } from '../src/rules/grid';
 import { TERRAIN } from '../src/rules/terrain';
 import { Battle } from '../src/rules/battle';
 

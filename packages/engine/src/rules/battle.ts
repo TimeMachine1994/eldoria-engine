@@ -1,10 +1,10 @@
-import { Bonus, bonus, stack, total } from './bonus';
-import { DiceExpr, rollDice } from './dice';
+import { type Bonus, bonus, stack, total } from './bonus';
+import { type DiceExpr, rollDice } from './dice';
 import {
-  adjacent, distanceFeet, fromKey, GridMap, hasCover, key, lineOfSight, neighbors, orthogonal, Pos, Reach, reachable, samePos, spreadSquares, walkPath,
+  adjacent, distanceFeet, fromKey, GridMap, hasCover, key, lineOfSight, neighbors, orthogonal, type Pos, type Reach, reachable, samePos, spreadSquares, walkPath,
 } from './grid';
 import { Rng } from './rng';
-import { aooLimit, Attack, hasMelee, makeUnit, Side, SpellId, SpellKnown, Unit, UnitDef } from './units';
+import { aooLimit, type Attack, hasMelee, makeUnit, type Side, type SpellId, type SpellKnown, type Unit, type UnitDef } from './units';
 
 // ---------------------------------------------------------------- commands
 

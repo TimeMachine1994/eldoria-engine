@@ -1,7 +1,7 @@
 import exported from './haterades-l3.json';
 import casters from './haterades-l3-casters.json';
 import { parseCrit, parseDice } from '../rules/dice';
-import { ExportedNpc, fromExport, UnitDef } from '../rules/units';
+import { type ExportedNpc, fromExport, type UnitDef } from '../rules/units';
 
 const byName = (name: string): ExportedNpc => {
   const n = ([...exported.units, ...casters.units] as ExportedNpc[]).find((u) => u.name === name);

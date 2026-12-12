@@ -8,9 +8,9 @@
  * Because the clips run the real engine, a rule change shows up in the clips too. Each clip says what it must
  * show (`shows`), and a unit test checks that its seed still shows it.
  */
-import { AttackResult, Battle, BattleEvent, Command, Setup } from '../rules/battle';
-import { Bonus, total } from '../rules/bonus';
-import { distanceSquares, GridMap, key, Pos } from '../rules/grid';
+import { type AttackResult, Battle, type BattleEvent, type Command, type Setup } from '../rules/battle';
+import { type Bonus, total } from '../rules/bonus';
+import { distanceSquares, GridMap, key, type Pos } from '../rules/grid';
 import type { TerrainId } from '../rules/terrain';
 import type { Side, UnitDef } from '../rules/units';
 import { unitFigure } from './castSprites';

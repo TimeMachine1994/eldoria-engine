@@ -9,7 +9,7 @@
 import { FIRE_BEETLE, GHOUL, HATERADES, monster, MUMMY } from '../roster';
 import type { AttackResult, Battle } from '../../rules/battle';
 import type { UnitDef } from '../../rules/units';
-import { at, ClipSpec, Mark, reachSquares, threatSquares } from '../../rpg/codexClips';
+import { at, type ClipSpec, type Mark, reachSquares, threatSquares } from '../../rpg/codexClips';
 
 const hero = (id: string, extra: Partial<UnitDef> = {}): UnitDef => {
   const d = HATERADES.find((h) => h.id === id);
