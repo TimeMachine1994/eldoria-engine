@@ -34,4 +34,18 @@ test('a GM forks the drill yard, paints a map, writes a script, and playtests th
 	await page.getByRole('button', { name: 'Playtest' }).click();
 	await page.waitForURL('**/play/**');
 	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ timeout: 20_000 });
+
+	// Publish it publicly; it shows in the gallery, and its page starts a run of the published version.
+	await page.goto(base, { waitUntil: 'networkidle' });
+	await page.getByLabel('What changed').fill('First release');
+	await page.getByText('Public', { exact: true }).click();
+	await page.getByRole('button', { name: 'Publish a new version' }).click();
+	await expect(page.getByText('Published version 1.')).toBeVisible();
+	await page.goto('/campaigns?q=My%20Drill%20Yard', { waitUntil: 'networkidle' });
+	await page.getByRole('link', { name: /My Drill Yard/ }).first().click();
+	await page.getByRole('link', { name: 'Play' }).click();
+	await page.waitForURL('**/runs/new**', { waitUntil: 'networkidle' });
+	await page.getByRole('button', { name: 'Set out' }).click();
+	await page.waitForURL('**/play/**');
+	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ timeout: 20_000 });
 });

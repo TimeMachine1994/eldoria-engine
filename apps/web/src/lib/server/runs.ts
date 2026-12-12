@@ -47,6 +47,7 @@ export async function createRun(userId: string, opts: { versionId: string; start
 		.values({ userId, campaignVersionId: opts.versionId, name: opts.name || campaign.meta.title, seed })
 		.returning();
 	await writeSave(row.id, 'auto', state);
+	if (!opts.versionId.startsWith('builtin:') && !opts.versionId.startsWith('draft:')) await (await import('#lib/server/gallery.ts')).countPlay(opts.versionId);
 	return row.id;
 }
 
