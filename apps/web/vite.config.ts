@@ -24,6 +24,7 @@ function eldoriaPack() {
 
 export default defineConfig({
 	define: { __ELDORIA_PACK__: JSON.stringify(eldoriaPack()) },
+	optimizeDeps: { include: ['phaser', 'yaml', 'zod'] },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
