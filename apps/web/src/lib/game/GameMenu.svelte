@@ -12,11 +12,14 @@
 	import Modal from './Modal.svelte';
 	import { portraitUrl } from './phaser';
 	import { applySettings } from './settings';
+	import HeroSheet from './HeroSheet.svelte';
+	import { canLevelUp } from '@eldoria/engine/rpg/character';
 	import { ALL_FEATURES } from '@eldoria/engine/view/disclosure';
 
 	let { game: ctl }: { game: GameController } = $props();
 	let tab = $state<'party' | 'journal' | 'system'>('party');
 	let savedTo = $state<string | null>(null);
+	let heroOpen = $state<string | null>(null);
 
 	const s = $derived.by(() => {
 		void ctl.tick;
@@ -59,11 +62,14 @@
 		{/each}
 	</div>
 
-	{#if tab === 'party'}
+	{#if tab === 'party' && heroOpen}
+		<div role="tabpanel"><HeroSheet game={ctl} heroId={heroOpen} onBack={() => (heroOpen = null)} /></div>
+	{:else if tab === 'party'}
 		<div role="tabpanel"><ul class="heroes">
 			{#each heroes as { m, sheet } (m.id)}
 				{@const img = portraitUrl(m.look.sprite ?? m.premadeId)}
-				<li class="hero">
+				<li class="hero" class:ready={canLevelUp(m)}>
+					<button class="open" onclick={() => (heroOpen = m.id)} aria-label="Open {m.name}"></button>
 					<div class="por">
 						{#if img}<img src={img} alt="" width="56" height="56" />{:else}<span class="disc" style:background={m.look.color}>{m.name[0]}</span>{/if}
 					</div>
@@ -72,6 +78,7 @@
 						<p class="dim">{RACES[m.race].name} {CLASSES[m.cls].name} {m.level}</p>
 						<div class="bar"><span style:width="{Math.round((Math.max(0, m.hp) / sheet.hpMax) * 100)}%"></span></div>
 						<p class="dim small">HP {Math.max(0, m.hp)}/{sheet.hpMax} · AC {sheet.ac.total} · {m.xp} XP</p>
+						{#if canLevelUp(m)}<p class="lvl">Level up ready</p>{/if}
 					</div>
 				</li>
 			{/each}
@@ -192,7 +199,28 @@
 		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 		gap: var(--sp-2);
 	}
+	.hero.ready {
+		border-color: var(--gold);
+		box-shadow: 0 0 0 2px var(--gold-bright);
+	}
+	.lvl {
+		color: var(--gold);
+		font-weight: 700;
+		font-size: var(--fs-xs);
+	}
+	.open {
+		position: absolute;
+		inset: 0;
+		background: transparent;
+		border: 0;
+		cursor: pointer;
+		border-radius: var(--radius);
+	}
+	.open:focus-visible {
+		outline: 3px solid var(--accent);
+	}
 	.hero {
+		position: relative;
 		display: flex;
 		gap: var(--sp-3);
 		padding: var(--sp-2);
