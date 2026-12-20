@@ -16,6 +16,8 @@ import { actLabel, actParts, backStep, heroActs, nextAct, sameAct, type Act } fr
 import type { HudButton, HudCommand, HudState, HudUnit } from './hud';
 import { goRoundPlan, noAttackReason, noStepReason, planCommands, plansFullAttack, planTap, type Plan, type TapMode } from '@eldoria/engine/view/tapPlan';
 import { type Layout, TILE } from '@eldoria/engine/view/layout';
+import { currentMapView, makeProjection, type MapView, type Projection } from '@eldoria/engine/view/view';
+import { FlatLayer } from './flatLayer';
 import { extendTrail } from '@eldoria/engine/view/route';
 import { FIGHTS, type FightId, newBattle, nextFight } from '@eldoria/engine/scenario';
 import { animMs, type BattleSpeed, type Facing } from '@eldoria/engine/rpg/types';
@@ -77,6 +79,8 @@ export interface BattleInit {
   sideName?: string;
   /** Optional: each hero's token look by unit id (Character.look), drawn when the hero has no art. */
   looks?: Record<string, { color: string; shape: string; sprite?: string }>;
+  /** Isometric or square board (Settings > Map view, ?view=). Default: the ?view= override, else isometric. */
+  mapView?: MapView;
 }
 
 export class BattleScene extends Phaser.Scene {
@@ -91,6 +95,11 @@ export class BattleScene extends Phaser.Scene {
   /** The painted layer's layout character at a square, or null when the map has no painting. */
   private paintedAt: ((x: number, y: number) => string | null) | null = null;
   private painter!: TilePainter;
+  /** Where squares are drawn, and the ground layers drawn in square space under its transform. */
+  private mapView: MapView = 'iso';
+  private proj!: Projection;
+  private ground!: FlatLayer;
+  private groundTop!: FlatLayer;
   private fieldGfx!: Phaser.GameObjects.Graphics;
   private overlay!: Phaser.GameObjects.Graphics;
   private planGfx!: Phaser.GameObjects.Graphics;
@@ -150,6 +159,8 @@ export class BattleScene extends Phaser.Scene {
     this.looks = data.looks ?? {};
     this.floaters = new Set();
     this.battle = data.battle;
+    this.mapView = data.mapView ?? currentMapView(undefined);
+    this.proj = makeProjection(this.mapView, data.battle.map.width, data.battle.map.height);
     this.fight = data.fight ?? 'ghouls';
     this.L = data.layout;
     this.hooks = data.hooks ?? {};
@@ -176,7 +187,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** What to restart this scene with for a new layout: the same battle, fight, hooks, looks and Avoid AoO setting. */
   restartData(layout: Layout): BattleInit {
-    return { battle: this.battle, layout, fight: this.fight, hooks: this.hooks, avoidAoO: this.avoid, leftHand: this.leftHand, sideName: this.sideName, looks: this.looks };
+    return { battle: this.battle, layout, fight: this.fight, hooks: this.hooks, avoidAoO: this.avoid, leftHand: this.leftHand, sideName: this.sideName, looks: this.looks, mapView: this.mapView };
   }
 
   /** Tell the RPG layer about a moment in the fight (tutorial hints, tips, unlocks). */
@@ -200,19 +211,24 @@ export class BattleScene extends Phaser.Scene {
   create(): void {
     makeTerrainTextures(this);
     const b = this.battle;
-    this.painter = new TilePainter(this);
-    this.paintedAt = addPaintedMap(this, 'battle', b.map.name, b.map.width, b.map.height, TILE);
+    // The ground (tiles, painting, grid, fields, reach) and the route and cursor over the figures are drawn in
+    // square space; the layers project them.
+    this.ground = new FlatLayer(this, this.proj, 0);
+    this.groundTop = new FlatLayer(this, this.proj, 40);
+    const gfx = (layer: FlatLayer, depth: number) => layer.add(this.make.graphics({}, false), depth);
+    this.painter = new TilePainter(this, this.ground);
+    this.paintedAt = addPaintedMap(this, 'battle', b.map.name, b.map.width, b.map.height, TILE, this.ground);
     for (const p of b.map.squares()) this.paintTile(p);
     // Over a painting the grid is a little stronger, so squares stay easy to count.
-    const grid = this.add.graphics().setDepth(1);
+    const grid = gfx(this.ground, 1);
     grid.lineStyle(1, 0x000000, this.paintedAt ? 0.16 : 0.07);
-    const MAP_W = this.mapW(), MAP_H = this.mapH();
+    const MAP_W = b.map.width * TILE, MAP_H = b.map.height * TILE;
     for (let x = 0; x <= MAP_W; x += TILE) grid.lineBetween(x, 0, x, MAP_H);
     for (let y = 0; y <= MAP_H; y += TILE) grid.lineBetween(0, y, MAP_W, y);
-    this.fieldGfx = this.add.graphics().setDepth(2);
-    this.overlay = this.add.graphics().setDepth(3);
-    this.planGfx = this.add.graphics().setDepth(40);
-    this.cursor = this.add.graphics().setDepth(41).setVisible(false);
+    this.fieldGfx = gfx(this.ground, 2);
+    this.overlay = gfx(this.ground, 3);
+    this.planGfx = gfx(this.groundTop, 0);
+    this.cursor = gfx(this.groundTop, 1).setVisible(false);
     this.drawCursorShape();
     this.tweens.add({ targets: this.cursor, scale: { from: 1, to: 1.08 }, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     // The reach colours breathe a little, so the board reads as live without moving anything.
@@ -261,7 +277,10 @@ export class BattleScene extends Phaser.Scene {
         return scene.battle;
       },
       scene: this,
-      tileToClient: (x: number, y: number) => this.toClient(...this.worldToGame(x * TILE + TILE / 2, y * TILE + TILE / 2)),
+      tileToClient: (x: number, y: number) => {
+        const c = this.proj.center({ x, y });
+        return this.toClient(...this.worldToGame(c.x, c.y));
+      },
       zoom: (f: number) => this.zoomBy(f),
       layout: () => this.L.kind,
       isIdle: () => !this.busy && !this.tweens.isTweening(this.cameras.main),
@@ -287,11 +306,11 @@ export class BattleScene extends Phaser.Scene {
 
   /** The battle map's size in world px: arenas differ (the owl ledge is 10x8, most fields 16x12). */
   private mapW(): number {
-    return this.battle.map.width * TILE;
+    return this.proj.bounds.w;
   }
 
   private mapH(): number {
-    return this.battle.map.height * TILE;
+    return this.proj.bounds.h;
   }
 
   /** Zoom that shows the whole map; a small arena is drawn bigger (up to 2.5x) and centered, not left in a corner. */
@@ -350,9 +369,14 @@ export class BattleScene extends Phaser.Scene {
     const fit = this.fitZoom();
     if (!this.L.phone && cam.zoom <= fit + 0.01) return;
     const foes = this.battle.foesOf(u).map((f) => f.pos);
+    // The diamond board is twice as wide: framing the nearest foes may zoom out no further than the square board's
+    // whole-map zoom, so a square is never smaller on screen than in the square view.
+    const b = this.battle.map;
+    const squareFit = Math.min(2.5, this.L.map.w / (b.width * TILE), this.L.map.h / (b.height * TILE));
+    const minZoom = this.proj.kind === 'iso' ? Math.max(fit, squareFit) : Math.min(fit, 2.5);
     const f = frameUnits(u.pos, foes, { w: cam.width, h: cam.height }, {
-      tile: TILE, map: { w: this.battle.map.width, h: this.battle.map.height }, minZoom: Math.min(fit, 2.5), maxZoom: 2.5,
-      prefZoom: this.L.phone && turnStart ? this.tapZoom() : cam.zoom,
+      tile: TILE, map: { w: b.width, h: b.height }, minZoom, maxZoom: 2.5,
+      prefZoom: this.L.phone && turnStart ? this.tapZoom() : cam.zoom, project: (p) => this.proj.center(p), cell: this.proj.cell,
     });
     const sx = clampAxis(f.cx - cam.width / 2, f.zoom, cam.width, this.mapW());
     const sy = clampAxis(f.cy - cam.height / 2, f.zoom, cam.height, this.mapH());
@@ -368,7 +392,7 @@ export class BattleScene extends Phaser.Scene {
   private tapZoom(): number {
     const ds = this.scale.displayScale;
     const cssPerGamePx = 1 / Math.max(ds.x, ds.y, 1e-6);
-    return Phaser.Math.Clamp(46 / (TILE * cssPerGamePx), 1, 2.5);
+    return Phaser.Math.Clamp(46 / (this.proj.cell.h * cssPerGamePx), 1, 2.5);
   }
 
   // ------------------------------------------------------------------ drawing
@@ -379,7 +403,8 @@ export class BattleScene extends Phaser.Scene {
     // A pixel figure (or its sprite sheet) for every unit without campaign art: the hero's own figure,
     // a Haterade's, or the foe's (src/rpg/castSprites.ts). Old custom heroes with no figure keep their shape token.
     const figId = spr ? null : this.figureId(u);
-    const c = this.add.container(u.pos.x * TILE + TILE / 2, u.pos.y * TILE + TILE / 2);
+    const at = this.proj.center(u.pos);
+    const c = this.add.container(at.x, at.y);
     let img: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
     let imgs: Phaser.GameObjects.Image[] = [];
     let turn: Token['turn'];
@@ -416,7 +441,7 @@ export class BattleScene extends Phaser.Scene {
     const tag = this.add.text(0, -6, '', { fontFamily: FONT, fontSize: '10px', fontStyle: 'bold', color: '#fff', backgroundColor: '#6a4cff' })
       .setOrigin(0.5).setVisible(false);
     c.add([img, label, hp, tag]);
-    c.setDepth(10 + u.pos.y);
+    c.setDepth(this.proj.depth(u.pos));
     this.tokens.set(u.id, { c, hp, tag, body: img, imgs, turn, by: img.y });
     this.drawHp(u);
   }
@@ -785,8 +810,8 @@ export class BattleScene extends Phaser.Scene {
   private keepInView(p: Pos): void {
     const cam = this.cameras.main;
     const v = cam.worldView;
-    const m = TILE * 0.6;
-    const cx = p.x * TILE + TILE / 2, cy = p.y * TILE + TILE / 2;
+    const m = this.proj.cell.h * 0.6;
+    const { x: cx, y: cy } = this.proj.center(p);
     let sx = cam.scrollX, sy = cam.scrollY;
     if (cx - m < v.x) sx -= v.x - (cx - m);
     else if (cx + m > v.right) sx += cx + m - v.right;
@@ -1263,7 +1288,7 @@ export class BattleScene extends Phaser.Scene {
   private tileAt(p: Phaser.Input.Pointer): Pos | null {
     if (!this.inMap(p)) return null;
     const w = this.gameToWorld(p.x, p.y);
-    const t = { x: Math.floor(w.x / TILE), y: Math.floor(w.y / TILE) };
+    const t = this.proj.pick(w.x, w.y);
     return this.battle.map.inBounds(t) ? t : null;
   }
 
@@ -1351,14 +1376,16 @@ export class BattleScene extends Phaser.Scene {
    */
   private nearbyPlan(u: Unit, p: Phaser.Input.Pointer): Plan | null {
     const w = this.gameToWorld(p.x, p.y);
-    const t = { x: Math.floor(w.x / TILE), y: Math.floor(w.y / TILE) };
+    const t = this.proj.pick(w.x, w.y);
+    // Distances in square space, so the isometric board counts the same as the square one.
+    const s = this.proj.unproject(w.x, w.y);
     if (this.battle.unitAt(t) || (this.mode !== 'move' && this.mode !== 'withdraw')) return null;
     let best: { plan: Plan; d: number } | null = null;
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         const q = { x: t.x + dx, y: t.y + dy };
         if ((!dx && !dy) || !this.battle.map.inBounds(q) || this.battle.unitAt(q)) continue;
-        const d = Math.hypot(w.x - (q.x + 0.5) * TILE, w.y - (q.y + 0.5) * TILE);
+        const d = Math.hypot(s.x - (q.x + 0.5) * TILE, s.y - (q.y + 0.5) * TILE);
         if (d > TILE * 0.75 || (best && d >= best.d)) continue;
         const plan = this.planFor(u, q);
         if (plan && 'path' in plan) best = { plan, d };
@@ -1509,8 +1536,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.paintedAt) {
       const ch = this.paintedAt(p.x, p.y);
       const depth = ch !== null && LEGEND[ch] === id ? 0 : CHANGED_TILE_DEPTH;
-      slot.base.setDepth(depth);
-      slot.edge?.setDepth(depth);
+      this.ground.setDepthOf(slot.base, depth);
+      if (slot.edge) this.ground.setDepthOf(slot.edge, depth);
     }
   }
 
@@ -1521,7 +1548,8 @@ export class BattleScene extends Phaser.Scene {
     for (const u of b.units) {
       const t = this.tokens.get(u.id)!;
       this.tweens.killTweensOf(t.c);
-      t.c.setPosition(u.pos.x * TILE + TILE / 2, u.pos.y * TILE + TILE / 2).setAlpha(u.down ? 0 : 1).setScale(1).setDepth(10 + u.pos.y);
+      const at = this.proj.center(u.pos);
+      t.c.setPosition(at.x, at.y).setAlpha(u.down ? 0 : 1).setScale(1).setDepth(this.proj.depth(u.pos));
       this.tweens.killTweensOf(t.body);
       t.body.y = t.by;
       for (const i of t.imgs) i.clearTint();
@@ -1665,8 +1693,9 @@ export class BattleScene extends Phaser.Scene {
   private showUnit(u: Unit): void {
     const cam = this.cameras.main;
     const v = cam.worldView;
-    const cx = u.pos.x * TILE + TILE / 2, cy = u.pos.y * TILE + TILE / 2;
-    if (cx > v.x + TILE / 2 && cx < v.right - TILE / 2 && cy > v.y + TILE / 2 && cy < v.bottom - TILE / 2) return;
+    const { x: cx, y: cy } = this.proj.center(u.pos);
+    const mw = this.proj.cell.w / 2, mh = this.proj.cell.h / 2;
+    if (cx > v.x + mw && cx < v.right - mw && cy > v.y + mh && cy < v.bottom - mh) return;
     const sx = clampAxis(cx - cam.width / 2, cam.zoom, cam.width, this.mapW());
     const sy = clampAxis(cy - cam.height / 2, cam.zoom, cam.height, this.mapH());
     this.tweens.killTweensOf(cam);
@@ -1753,7 +1782,7 @@ export class BattleScene extends Phaser.Scene {
         case 'spell': {
           const t = this.tokens.get(e.unit)!;
           this.floater(t.c.x, t.c.y - 24, e.lost ? 'Spell lost' : SPELLS[e.spell].name, e.lost ? FL.bad : FL.gold, 15);
-          const g = this.add.graphics().setDepth(45);
+          const g = this.groundTop.add(this.make.graphics({}, false), 5);
           for (const p of e.squares) g.fillStyle(0xfff3b0, 0.6).fillRect(p.x * TILE, p.y * TILE, TILE, TILE);
           this.tweens.add({ targets: g, alpha: 0, duration: 600, onComplete: () => g.destroy() });
           await this.wait(350);
@@ -1795,7 +1824,7 @@ export class BattleScene extends Phaser.Scene {
   /** One square of a walk: the figure turns that way and glides there with a small hop (D-254). */
   private async animStep(id: string, to: Pos): Promise<void> {
     const t = this.tokens.get(id)!;
-    const from = { x: Math.round((t.c.x - TILE / 2) / TILE), y: Math.round((t.c.y - TILE / 2) / TILE) };
+    const from = this.proj.gridOf(t.c.x, t.c.y);
     if (t.turn) {
       const f = facingFor(from, to, t.turn.facing);
       if (f !== t.turn.facing) {
@@ -1803,11 +1832,12 @@ export class BattleScene extends Phaser.Scene {
         turnFigure(this, t.turn.img, t.turn.id, f);
       }
     }
-    t.c.setDepth(10 + Math.max(to.y, from.y));
+    t.c.setDepth(Math.max(this.proj.depth(to), this.proj.depth(from)));
     if (!this.reducedMotion()) this.tween({ targets: t.body, y: { from: t.by, to: t.by - 4 }, duration: 55, yoyo: true, ease: 'Sine.easeOut' });
-    await this.tween({ targets: t.c, x: to.x * TILE + TILE / 2, y: to.y * TILE + TILE / 2, duration: 115 });
+    const end = this.proj.center(to);
+    await this.tween({ targets: t.c, x: end.x, y: end.y, duration: 115 });
     t.body.y = t.by;
-    t.c.setDepth(10 + to.y);
+    t.c.setDepth(this.proj.depth(to));
   }
 
   /** A downed unit: three white flashes, then it sinks and fades. */
