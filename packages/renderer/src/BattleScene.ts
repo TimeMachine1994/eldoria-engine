@@ -18,6 +18,8 @@ import { goRoundPlan, noAttackReason, noStepReason, planCommands, plansFullAttac
 import { type Layout, TILE } from '@eldoria/engine/view/layout';
 import { currentMapView, makeProjection, type MapView, type Projection } from '@eldoria/engine/view/view';
 import { FlatLayer } from './flatLayer';
+import { PropPainter, preloadProps } from './props';
+import { figureRect } from '@eldoria/engine/view/props';
 import { extendTrail } from '@eldoria/engine/view/route';
 import { FIGHTS, type FightId, newBattle, nextFight } from '@eldoria/engine/scenario';
 import { animMs, type BattleSpeed, type Facing } from '@eldoria/engine/rpg/types';
@@ -100,6 +102,8 @@ export class BattleScene extends Phaser.Scene {
   private proj!: Projection;
   private ground!: FlatLayer;
   private groundTop!: FlatLayer;
+  /** Standing props on the isometric board (walls, doors, undergrowth, graves); null on the square board. */
+  props: PropPainter | null = null;
   private fieldGfx!: Phaser.GameObjects.Graphics;
   private overlay!: Phaser.GameObjects.Graphics;
   private planGfx!: Phaser.GameObjects.Graphics;
@@ -198,6 +202,7 @@ export class BattleScene extends Phaser.Scene {
   preload(): void {
     preloadSpriteSheets(this);
     preloadTiles(this);
+    preloadProps(this);
     preloadPaintedMap(this, 'battle', this.battle.map.name);
     // Load only art that this build has; a unit without art keeps its code-drawn token.
     const have = artFiles();
@@ -217,7 +222,10 @@ export class BattleScene extends Phaser.Scene {
     this.groundTop = new FlatLayer(this, this.proj, 40);
     const gfx = (layer: FlatLayer, depth: number) => layer.add(this.make.graphics({}, false), depth);
     this.painter = new TilePainter(this, this.ground);
-    this.paintedAt = addPaintedMap(this, 'battle', b.map.name, b.map.width, b.map.height, TILE, this.ground);
+    // The diamond board draws tiles and standing props instead of the painting (painted from above).
+    const iso = this.proj.kind === 'iso';
+    this.props = iso ? new PropPainter(this, this.proj, 'battle') : null;
+    this.paintedAt = iso ? null : addPaintedMap(this, 'battle', b.map.name, b.map.width, b.map.height, TILE, this.ground);
     for (const p of b.map.squares()) this.paintTile(p);
     // Over a painting the grid is a little stronger, so squares stay easy to count.
     const grid = gfx(this.ground, 1);
@@ -302,6 +310,18 @@ export class BattleScene extends Phaser.Scene {
   private dangerEverywhere(foe: Unit): boolean {
     const open = [...this.battle.map.squares()].filter((p: Pos) => this.battle.map.passable(p)).length;
     return open > 0 && this.battle.dangerFrom(foe).size >= open * 0.85;
+  }
+
+  /** Fade tall props in front of a figure or the cursor (the isometric board only). */
+  update(): void {
+    if (!this.props) return;
+    const targets = [...this.tokens.values()].filter((t) => t.c.alpha > 0).map((t) => ({ rect: figureRect(t.c.x, t.c.y), depth: t.c.depth }));
+    if (this.cursorAt && this.cursor.visible) {
+      const c = this.proj.center(this.cursorAt);
+      targets.push({ rect: { x: c.x - this.proj.cell.w / 2, y: c.y - this.proj.cell.h / 2, w: this.proj.cell.w, h: this.proj.cell.h }, depth: this.proj.depth(this.cursorAt) });
+    }
+    const v = this.cameras.main.worldView;
+    this.props.fade(targets, { x: v.x, y: v.y, w: v.width, h: v.height });
   }
 
   /** The battle map's size in world px: arenas differ (the owl ledge is 10x8, most fields 16x12). */
@@ -1530,8 +1550,13 @@ export class BattleScene extends Phaser.Scene {
     const map = this.battle.map;
     const id = map.terrainId(p);
     const at = (x: number, y: number): string | null => (map.inBounds({ x, y }) ? map.terrainId({ x, y }) : null);
-    const slot = this.painter.paint(this.tiles.get(key(p)) ?? null, id, p.x, p.y, at, p.x * TILE + TILE / 2, p.y * TILE + TILE / 2, `t-${id}`);
+    // Under a standing prop the tile is its ground (grass under a bush), so the prop is not drawn twice.
+    const pr = this.props;
+    const groundAt = pr ? (x: number, y: number): string | null => { const t = at(x, y); return t && pr.groundOf(t); } : at;
+    const gid = pr ? pr.groundOf(id) : id;
+    const slot = this.painter.paint(this.tiles.get(key(p)) ?? null, gid, p.x, p.y, groundAt, p.x * TILE + TILE / 2, p.y * TILE + TILE / 2, `t-${gid}`);
     this.tiles.set(key(p), slot);
+    pr?.paint(p.x, p.y, id, at);
     // Over a painting, a square whose terrain differs from the painted layout shows its tile on top.
     if (this.paintedAt) {
       const ch = this.paintedAt(p.x, p.y);

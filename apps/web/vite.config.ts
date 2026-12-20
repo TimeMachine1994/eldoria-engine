@@ -18,6 +18,7 @@ function eldoriaPack() {
 		art: [],
 		sprites: list('sprites', /\.(png|json)$/),
 		tiles: list('tiles', /\.(png|json)$/),
+		props: list('props', /\.(png|json)$/),
 		painted: existsSync(mapsIndex) ? JSON.parse(readFileSync(mapsIndex, 'utf8')) : {}
 	};
 }

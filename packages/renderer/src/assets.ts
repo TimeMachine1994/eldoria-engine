@@ -18,6 +18,8 @@ export interface AssetManifest {
   sprites: string[];
   /** The tile atlas in tiles/ (tiles.png, tiles.json, terrain.json). */
   tiles: string[];
+  /** The optional props atlas in props/ (props.png, props.json) for the isometric board's standing props. */
+  props?: string[];
   /** Painted map layers in maps/, keyed by painting id. */
   painted: Record<string, PaintedMap>;
   /** Sprite sheets a campaign brings (uploaded art): figure id → image URL and its Phaser atlas data. */
