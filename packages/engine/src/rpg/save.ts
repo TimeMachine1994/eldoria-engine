@@ -415,6 +415,7 @@ export function normalizeSettings(raw: unknown): Settings {
   pick('tips', bool);
   pick('battleSpeed', oneOf('normal', 'fast', 'instant'));
   pick('leftHand', bool);
+  pick('mapView', oneOf('iso', 'square'));
   return out;
 }
 

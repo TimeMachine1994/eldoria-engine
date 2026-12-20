@@ -246,6 +246,10 @@ export interface FrameOpts {
   foes?: number;
   /** Margin around the framed units, in squares. Default 0.5. */
   pad?: number;
+  /** World px of a square's centre (the map projection). Default: the square grid of `tile`. */
+  project?: (p: Pos) => { x: number; y: number };
+  /** How big one square looks in world px. Default tile x tile. */
+  cell?: { w: number; h: number };
 }
 
 /**
@@ -256,26 +260,28 @@ export interface FrameOpts {
 export function frameUnits(active: Pos, foes: Pos[], view: { w: number; h: number }, o: FrameOpts): Frame {
   const T = o.tile;
   const pad = o.pad ?? 0.5;
+  const project = o.project ?? ((p: Pos) => ({ x: p.x * T + T / 2, y: p.y * T + T / 2 }));
+  const cw = o.cell?.w ?? T, ch = o.cell?.h ?? T;
   const clampZ = (z: number) => Math.min(o.maxZoom, Math.max(o.minZoom, z));
-  const ax = active.x * T + T / 2, ay = active.y * T + T / 2;
+  const { x: ax, y: ay } = project(active);
   const d2 = (p: Pos) => (p.x - active.x) ** 2 + (p.y - active.y) ** 2;
   const near = [...foes].sort((a, b) => d2(a) - d2(b) || a.y - b.y || a.x - b.x).slice(0, o.foes ?? 2);
   if (!near.length) return { zoom: clampZ(o.prefZoom), cx: ax, cy: ay };
   let n = near.length;
   let zoom = 1, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   for (;;) {
-    const pts = [active, ...near.slice(0, n)];
-    x0 = (Math.min(...pts.map((q) => q.x)) - pad) * T;
-    x1 = (Math.max(...pts.map((q) => q.x)) + 1 + pad) * T;
-    y0 = (Math.min(...pts.map((q) => q.y)) - pad) * T;
-    y1 = (Math.max(...pts.map((q) => q.y)) + 1 + pad) * T;
+    const pts = [active, ...near.slice(0, n)].map(project);
+    x0 = Math.min(...pts.map((q) => q.x)) - cw / 2 - pad * cw;
+    x1 = Math.max(...pts.map((q) => q.x)) + cw / 2 + pad * cw;
+    y0 = Math.min(...pts.map((q) => q.y)) - ch / 2 - pad * ch;
+    y1 = Math.max(...pts.map((q) => q.y)) + ch / 2 + pad * ch;
     const need = Math.min(view.w / (x1 - x0), view.h / (y1 - y0));
     zoom = clampZ(Math.min(o.prefZoom, need));
     if (need >= o.minZoom || n === 1) break;
     n -= 1;
   }
   const hw = view.w / zoom / 2, hh = view.h / zoom / 2;
-  const mx = Math.min(T, hw), my = Math.min(T, hh);
+  const mx = Math.min(cw, hw), my = Math.min(ch, hh);
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   return { zoom, cx: clamp((x0 + x1) / 2, ax - hw + mx, ax + hw - mx), cy: clamp((y0 + y1) / 2, ay - hh + my, ay + hh - my) };
 }
