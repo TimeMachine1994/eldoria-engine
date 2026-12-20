@@ -52,7 +52,8 @@ const BATTLE: Record<string, PropSpec> = {
 const FIELD: Record<string, PropSpec> = {
   wall: S('block', 1, 'wall', 'floor', STONE),
   building: S('roof', 1.6, 'building', 'floor', HOUSE),
-  door: S('door', 1, 'wall', 'floor', DOOR),
+  // A field door is the doorway of a house: part of the house block, with a door on its walls.
+  door: S('roof', 1.6, 'building', 'floor', HOUSE),
   tree: S('tree', 1.8, null, 'grass', LEAF),
   shrub: S('bush', 0.5, null, 'grass', LEAF),
 };

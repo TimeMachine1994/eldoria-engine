@@ -56,7 +56,10 @@ describe('standing props', () => {
     const at = grid(['BW', 'B.'], { B: 'building', W: 'wall', '.': 'grass' }, 'field');
     const house = propFor('field', 'building')!;
     expect(faceMask(house, at, 0, 0)).toEqual({ left: false, right: true });
-    expect(faceMask(house, at, 0, 1)).toEqual({ left: true, right: true });
+    expect(faceMask(house, at, 0, 1)).toEqual({ left: true, right: true });    // A field door is part of its house: no face between them.
+    const row = grid(['BDB'], { B: 'building', D: 'door' }, 'field');
+    expect(faceMask(house, row, 0, 0).right).toBe(false);
+    expect(faceMask(propFor('field', 'door')!, row, 1, 0).right).toBe(false);
   });
 
   it('given a prop on the diamond board, then its rect is its diamond plus its height', () => {

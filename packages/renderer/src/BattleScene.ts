@@ -320,7 +320,8 @@ export class BattleScene extends Phaser.Scene {
       const c = this.proj.center(this.cursorAt);
       targets.push({ rect: { x: c.x - this.proj.cell.w / 2, y: c.y - this.proj.cell.h / 2, w: this.proj.cell.w, h: this.proj.cell.h }, depth: this.proj.depth(this.cursorAt) });
     }
-    this.props.fade(targets);
+    const v = this.cameras.main.worldView;
+    this.props.fade(targets, { x: v.x, y: v.y, w: v.width, h: v.height });
   }
 
   /** The battle map's size in world px: arenas differ (the owl ledge is 10x8, most fields 16x12). */

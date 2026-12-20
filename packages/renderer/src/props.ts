@@ -109,11 +109,19 @@ function drawProp(g: G, spec: PropSpec, terrain: string, T: number, mask: { left
     }
     case 'roof': {
       const body = Math.round(H * 0.55);
+      const doorway = terrain === 'door';
       faces(body, p.left, p.right, (_side, a, b, d) => {
         across(a, b, d * 0.15, p.accent, 3);
         across(a, b, d - 2, p.accent, 3);
-        const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        g.fillStyle(0x6fa0c8, 1).fillRect(m[0] - 5, m[1] - d * 0.75, 10, d * 0.35);
+        const at = (t: number, y: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - y];
+        if (doorway) {
+          poly(g, 0x6b4423, [at(0.32, 0), at(0.68, 0), at(0.68, d * 0.82), at(0.32, d * 0.82)]);
+          const k = at(0.6, d * 0.4);
+          g.fillStyle(0xd8b24a).fillCircle(k[0], k[1], 2);
+        } else {
+          const m = at(0.5, 0);
+          g.fillStyle(0x6fa0c8, 1).fillRect(m[0] - 5, m[1] - d * 0.75, 10, d * 0.35);
+        }
       });
       // A hipped roof: four slopes up to the apex, lit from the right.
       const apex: Pt = [cx, gy - body - (H - body)];
@@ -167,6 +175,31 @@ function drawProp(g: G, spec: PropSpec, terrain: string, T: number, mask: { left
   return { w, h };
 }
 
+const TRIM = 'trim';
+
+/**
+ * Add a frame cut to the drawn pixels of a code-drawn texture (its canvas), so each prop's quad covers only what it
+ * draws: transparent margins still cost fill on software WebGL (no GPU).
+ */
+function trim(tex: Phaser.Textures.Texture): void {
+  const src = tex.getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+  if (!(typeof HTMLCanvasElement !== 'undefined' && src instanceof HTMLCanvasElement)) return;
+  const ctx = src.getContext('2d');
+  if (!ctx) return;
+  const { width: w, height: h } = src;
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (data[(y * w + x) * 4 + 3] === 0) continue;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return;
+  tex.add(TRIM, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
+
 interface Placed {
   img: Phaser.GameObjects.Image;
   spec: PropSpec;
@@ -209,16 +242,25 @@ export class PropPainter {
     if (old) img.setTexture(tex.key, tex.frame);
     const c = this.proj.center({ x, y });
     const depth = this.proj.depth({ x, y }, spec.bias);
-    img.setPosition(c.x, c.y).setOrigin(0.5, tex.oy).setDepth(depth).setAlpha(1);
+    img.setPosition(c.x, c.y).setOrigin(tex.ox, tex.oy).setDepth(depth).setAlpha(1);
     if (tint === undefined) img.clearTint();
     else img.setTint(tint);
     this.placed.set(key, { img, spec, key, rect: propRect(this.proj, { x, y }, spec), depth, tall: spec.tall });
   }
 
-  /** Fade tall props that hide any target; give the others back full opacity. */
-  fade(targets: Array<{ rect: ScreenRect; depth: number }>): void {
-    const hide = occluders(this.placed.values(), targets);
+  /**
+   * Once a frame: hide props outside the camera's view (the field's border holds many), then fade the visible tall
+   * props that hide any target and give the others back full opacity.
+   */
+  fade(targets: Array<{ rect: ScreenRect; depth: number }>, view?: ScreenRect): void {
+    const shown: Placed[] = [];
     for (const p of this.placed.values()) {
+      const on = !view || (p.rect.x < view.x + view.w && view.x < p.rect.x + p.rect.w && p.rect.y < view.y + view.h && view.y < p.rect.y + p.rect.h);
+      if (p.img.visible !== on) p.img.setVisible(on);
+      if (on) shown.push(p);
+    }
+    const hide = occluders(shown, targets);
+    for (const p of shown) {
       const a = hide.has(p.key) ? FADE : 1;
       if (p.img.alpha !== a) p.img.setAlpha(a);
     }
@@ -235,7 +277,7 @@ export class PropPainter {
   }
 
   /** A pack frame for the prop when the atlas has one, else the code-drawn texture (made once per game). */
-  private texture(spec: PropSpec, terrain: string, mask: { left: boolean; right: boolean }, variant: number): { key: string; frame?: string; oy: number } {
+  private texture(spec: PropSpec, terrain: string, mask: { left: boolean; right: boolean }, variant: number): { key: string; frame?: string; ox: number; oy: number } {
     const T = this.proj.tile;
     const textures = this.scene.textures;
     const m = `L${mask.left ? 1 : 0}R${mask.right ? 1 : 0}`;
@@ -245,7 +287,7 @@ export class PropPainter {
       const frame = [`${terrain}/${m}`, n ? `${terrain}/${variant % n}` : '', terrain].find((f) => f && atlas.has(f));
       if (frame) {
         const fh = atlas.get(frame).height;
-        return { key: ATLAS, frame, oy: 1 - T / 2 / fh };
+        return { key: ATLAS, frame, ox: 0.5, oy: 1 - T / 2 / fh };
       }
     }
     const blocky = spec.shape === 'block' || spec.shape === 'door' || spec.shape === 'roof';
@@ -257,7 +299,12 @@ export class PropPainter {
       g.generateTexture(key, size.w, size.h);
       g.destroy();
       crispTexture(this.scene, key);
+      trim(textures.get(key));
     }
-    return { key, oy: (h - T / 2) / h };
+    // The ground diamond's centre (T, h - T/2) of the full drawing, measured in the trimmed frame.
+    const f = textures.get(key).get(TRIM);
+    const frame = f.name === TRIM ? TRIM : undefined;
+    const x0 = frame ? f.cutX : 0, y0 = frame ? f.cutY : 0;
+    return { key, frame, ox: (T - x0) / f.width, oy: (h - T / 2 - y0) / f.height };
   }
 }

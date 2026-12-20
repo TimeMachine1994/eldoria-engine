@@ -42,6 +42,8 @@ import { preloadTiles, TilePainter } from './tiles';
 import { addPaintedMap, CHANGED_TILE_DEPTH, preloadPaintedMap } from './paintedMap';
 import { addFigure, HATERADE_GREEN, makeTerrainTextures, preloadSpriteSheets, TILE, turnFigure } from './art';
 import { FlatLayer } from './flatLayer';
+import { PropPainter, preloadProps } from './props';
+import { figureRect } from '@eldoria/engine/view/props';
 import { currentMapView, makeProjection, type MapView, type Projection } from '@eldoria/engine/view/view';
 
 /**
@@ -81,6 +83,9 @@ const TEX: Record<Terrain, string> = {
   grass: 't-grass', road: 't-road', floor: 'f-floor', wall: 't-wall', water: 't-water',
   tree: 't-forest', building: 'f-building', door: 'f-door', bridge: 't-bridge', shrub: 'f-shrub',
 };
+
+/** Squares of the dimmed border, around the map, that get standing props on the isometric board. */
+const BORDER_PROPS = 2;
 
 const color = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 const initials = (name: string): string =>
@@ -161,6 +166,8 @@ export class WorldScene extends Phaser.Scene {
   /** Where squares are drawn, and the ground (tiles, painting, rings) drawn in square space under its transform. */
   private proj!: Projection;
   private ground!: FlatLayer;
+  /** Standing props on the isometric board (houses, walls, trees, shrubs); null on the square board. */
+  props: PropPainter | null = null;
   /** B is held on the pad. */
   private running = false;
   private onWindowResize: (() => void) | null = null;
@@ -205,6 +212,7 @@ export class WorldScene extends Phaser.Scene {
   preload(): void {
     preloadSpriteSheets(this);
     preloadTiles(this);
+    preloadProps(this);
     const map = this.world.maps[this.session.state.world.map] ?? Object.values(this.world.maps)[0];
     if (map) preloadPaintedMap(this, 'field', map.id);
   }
@@ -262,8 +270,12 @@ export class WorldScene extends Phaser.Scene {
     const field = this.field;
     const at = (x: number, y: number): string | null =>
       terrainAt(field, Math.min(field.w - 1, Math.max(0, x)), Math.min(field.h - 1, Math.max(0, y))) ?? null;
-    // The painted layer covers the map itself; the dimmed border keeps its tiles.
-    const paintedAt = addPaintedMap(this, 'field', this.map.id, field.w, field.h, TILE, this.ground);
+    // The painted layer covers the map itself; the dimmed border keeps its tiles. The diamond board draws tiles
+    // and standing props instead (the painting was painted from above).
+    const pr = this.proj.kind === 'iso' ? new PropPainter(this, this.proj, 'field') : null;
+    this.props = pr;
+    const groundAt = pr ? (x: number, y: number): string | null => { const g = at(x, y); return g && pr.groundOf(g); } : at;
+    const paintedAt = pr ? null : addPaintedMap(this, 'field', this.map.id, field.w, field.h, TILE, this.ground);
     const legend = legendOf(this.map);
     for (let y = range.y0; y <= range.y1; y++) {
       for (let x = range.x0; x <= range.x1; x++) {
@@ -272,7 +284,12 @@ export class WorldScene extends Phaser.Scene {
         const cy = Math.min(this.field.h - 1, Math.max(0, y));
         const t = terrainAt(this.field, cx, cy);
         if (!t) continue;
-        const slot = painter.paint(null, t, x, y, at, x * TILE + TILE / 2, y * TILE + TILE / 2, TEX[t]);
+        const g = (pr ? pr.groundOf(t) : t) as Terrain;
+        const slot = painter.paint(null, g, x, y, groundAt, x * TILE + TILE / 2, y * TILE + TILE / 2, TEX[g]);
+        // Props stand in the map and in two squares of its border; the rest of the border keeps its flat tiles,
+        // which keeps the number of standing images (fill rate) down.
+        const out = Math.max(-x, -y, x - (this.field.w - 1), y - (this.field.h - 1), 0);
+        if (out <= BORDER_PROPS) pr?.paint(x, y, t, at, inside ? undefined : 0x8f8f9a);
         if (!inside) {
           slot.base.setTint(0x8f8f9a);
           slot.edge?.setTint(0x8f8f9a);
@@ -454,6 +471,11 @@ export class WorldScene extends Phaser.Scene {
 
   update(): void {
     this.positionLabels();
+    if (this.props) {
+      const toks = [this.leader, ...this.followers, ...this.npcs.values(), ...this.extras.values()].filter((t) => t?.c.visible);
+      const v = this.cameras.main.worldView;
+      this.props.fade(toks.map((t) => ({ rect: figureRect(t.c.x, t.c.y), depth: t.c.depth })), { x: v.x, y: v.y, w: v.width, h: v.height });
+    }
     if (!this.gate.live || this.gate.moving) return;
     if (this.gate.takeMenu()) return this.openMenu();
     if (!this.gate.canStep()) return;
