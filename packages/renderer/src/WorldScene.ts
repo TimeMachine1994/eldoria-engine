@@ -41,6 +41,8 @@ import { crispTexture } from './hidpi';
 import { preloadTiles, TilePainter } from './tiles';
 import { addPaintedMap, CHANGED_TILE_DEPTH, preloadPaintedMap } from './paintedMap';
 import { addFigure, HATERADE_GREEN, makeTerrainTextures, preloadSpriteSheets, TILE, turnFigure } from './art';
+import { FlatLayer } from './flatLayer';
+import { currentMapView, makeProjection, type MapView, type Projection } from '@eldoria/engine/view/view';
 
 /**
  * What the field asks the lead to do. talk, use, battle and menu pause the scene first; call resume()
@@ -154,6 +156,11 @@ export class WorldScene extends Phaser.Scene {
   private builtFor = { w: 0, h: 0 };
   /** The pad layout setting the scene was built with; a change in Settings rebuilds the scene. */
   private builtPref = 'auto';
+  /** The map view the scene was built with (Settings > Map view); a change rebuilds the scene. */
+  private builtView: MapView = 'iso';
+  /** Where squares are drawn, and the ground (tiles, painting, rings) drawn in square space under its transform. */
+  private proj!: Projection;
+  private ground!: FlatLayer;
   /** B is held on the pad. */
   private running = false;
   private onWindowResize: (() => void) | null = null;
@@ -244,21 +251,22 @@ export class WorldScene extends Phaser.Scene {
         if (this.gate.live) this.requestMenu();
       },
     });
-    const mapW = this.field.w * TILE;
-    const mapH = this.field.h * TILE;
-    this.view = fieldView({ canvasW: W, canvasH: H, mapW, mapH, top: this.controls.top, bottom: this.controls.bottom, tile: TILE });
+    this.builtView = currentMapView(this.session.state.settings.mapView);
+    this.proj = makeProjection(this.builtView, this.field.w, this.field.h);
+    this.view = fieldView({ canvasW: W, canvasH: H, mapW: this.proj.bounds.w, mapH: this.proj.bounds.h, top: this.controls.top, bottom: this.controls.bottom, tile: this.proj.cell.h });
 
     // The map, and a border of its own edge squares (dimmed) so the view is never empty.
-    const m = this.view.margin;
-    const painter = new TilePainter(this);
+    this.ground = new FlatLayer(this, this.proj, 0);
+    const range = this.proj.rangeCovering(this.view.bounds, 1);
+    const painter = new TilePainter(this, this.ground);
     const field = this.field;
     const at = (x: number, y: number): string | null =>
       terrainAt(field, Math.min(field.w - 1, Math.max(0, x)), Math.min(field.h - 1, Math.max(0, y))) ?? null;
     // The painted layer covers the map itself; the dimmed border keeps its tiles.
-    const paintedAt = addPaintedMap(this, 'field', this.map.id, field.w, field.h, TILE);
+    const paintedAt = addPaintedMap(this, 'field', this.map.id, field.w, field.h, TILE, this.ground);
     const legend = legendOf(this.map);
-    for (let y = -m.top; y < this.field.h + m.bottom; y++) {
-      for (let x = -m.left; x < this.field.w + m.right; x++) {
+    for (let y = range.y0; y <= range.y1; y++) {
+      for (let x = range.x0; x <= range.x1; x++) {
         const inside = x >= 0 && y >= 0 && x < this.field.w && y < this.field.h;
         const cx = Math.min(this.field.w - 1, Math.max(0, x));
         const cy = Math.min(this.field.h - 1, Math.max(0, y));
@@ -273,12 +281,12 @@ export class WorldScene extends Phaser.Scene {
         if (inside && paintedAt) {
           const ch = paintedAt(x, y);
           const depth = ch !== null && legend[ch] === t ? 0 : CHANGED_TILE_DEPTH;
-          slot.base.setDepth(depth);
-          slot.edge?.setDepth(depth);
+          this.ground.setDepthOf(slot.base, depth);
+          if (slot.edge) this.ground.setDepthOf(slot.edge, depth);
         }
       }
     }
-    this.ring = this.add.graphics().setDepth(5);
+    this.ring = this.ground.add(this.make.graphics({}, false), 5);
     this.tweens.add({ targets: this.ring, alpha: { from: 1, to: 0.35 }, duration: 600, yoyo: true, repeat: -1 });
 
     this.drawObjects();
@@ -292,7 +300,7 @@ export class WorldScene extends Phaser.Scene {
       this.place(t, this.pos, this.pos.facing);
       this.followers.push(t);
     }
-    this.leader.c.setDepth(10.5 + this.pos.y);
+    this.leader.c.setDepth(this.proj.depth(this.pos, 0.5));
 
     const cam = this.cameras.main;
     const v = this.view;
@@ -379,7 +387,7 @@ export class WorldScene extends Phaser.Scene {
   /** Take input again and redraw NPCs and objects from the story state. Does nothing during a map change. */
   resume(): void {
     if (this.gate.changing) return;
-    if ((this.session.state.settings.controls ?? 'auto') !== this.builtPref) {
+    if ((this.session.state.settings.controls ?? 'auto') !== this.builtPref || currentMapView(this.session.state.settings.mapView) !== this.builtView) {
       this.restartHere(false);
       return;
     }
@@ -500,22 +508,22 @@ export class WorldScene extends Phaser.Scene {
     // B held on the pad: the party walks at about twice the pace.
     const ms = this.session.state.settings.reducedMotion ? 60 : this.running || this.keys.shift?.isDown ? RUN_MS : STEP_MS;
     this.setFacing(this.leader, dir);
-    this.leader.c.setDepth(10.5 + next.y);
+    this.leader.c.setDepth(this.proj.depth(next, 0.5));
     this.hop(this.leader, ms);
+    const lead = this.proj.center(next);
     this.tweens.add({
       targets: this.leader.c,
-      x: next.x * TILE + TILE / 2,
-      y: next.y * TILE + TILE / 2,
+      x: lead.x,
+      y: lead.y,
       duration: ms,
       onComplete: () => this.arrived(),
     });
     this.followers.forEach((f, i) => {
       const to = this.trail[i];
       if (!to) return;
-      const fx = to.x * TILE + TILE / 2;
-      const fy = to.y * TILE + TILE / 2;
-      if (fx !== f.c.x || fy !== f.c.y) this.setFacing(f, facingToward({ x: Math.round((f.c.x - TILE / 2) / TILE), y: Math.round((f.c.y - TILE / 2) / TILE) }, to));
-      f.c.setDepth(10.4 - i * 0.01 + to.y);
+      const { x: fx, y: fy } = this.proj.center(to);
+      if (fx !== f.c.x || fy !== f.c.y) this.setFacing(f, facingToward(this.squareOf(f), to));
+      f.c.setDepth(this.proj.depth(to, 0.4 - i * 0.01));
       if (fx !== f.c.x || fy !== f.c.y) this.hop(f, ms);
       this.tweens.add({ targets: f.c, x: fx, y: fy, duration: ms });
     });
@@ -602,7 +610,7 @@ export class WorldScene extends Phaser.Scene {
   private onTap(p: Phaser.Input.Pointer): void {
     if (!this.gate.live) return;
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
-    const sq = { x: Math.floor(w.x / TILE), y: Math.floor(w.y / TILE) };
+    const sq = this.proj.pick(w.x, w.y);
     const target = targetAt(this.map, this.session.state.story, sq, this.npcAt());
     if (target && adjacent(this.pos, target.at) && !this.gate.moving) {
       this.pos.facing = facingToward(this.pos, target.at);
@@ -775,7 +783,7 @@ export class WorldScene extends Phaser.Scene {
     this.syncObjectLabels();
     const items: LabelItem[] = [];
     const anchor = new Map<string, { x: number; y: number; l: Label }>();
-    const at = (p: Pos) => ({ x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });
+    const at = (p: Pos) => this.proj.center(p);
     for (const [id, tok] of this.npcs) {
       const a = at(tok.at);
       items.push({ id: `npc:${id}`, ax: a.x, ay: a.y, w: this.labelWidth(tok.label), h: tok.label.text.height });
@@ -789,8 +797,12 @@ export class WorldScene extends Phaser.Scene {
       items.push({ id: `obj:${id}`, ax: a.x, ay: a.y, w: this.labelWidth(l), h: l.text.height });
       anchor.set(`obj:${id}`, { ...a, l });
     }
-    const tokens: Box[] = [...[...this.npcs.values()].map((t) => t.at), ...objs].map((p) => ({ x: p.x * TILE + 6, y: p.y * TILE + 6, w: TILE - 12, h: TILE - 12 }));
-    for (const p of placeLabels(items, { w: this.field.w * TILE, h: this.field.h * TILE }, tokens)) {
+    const cw = this.proj.cell.w - 12, ch = TILE - 12;
+    const tokens: Box[] = [...[...this.npcs.values()].map((t) => t.at), ...objs].map((p) => {
+      const c = at(p);
+      return { x: c.x - cw / 2, y: c.y - ch / 2, w: cw, h: ch };
+    });
+    for (const p of placeLabels(items, this.proj.bounds, tokens)) {
       const a = anchor.get(p.id)!;
       a.l.dx = p.x - a.x;
       a.l.dy = p.y - a.y;
@@ -812,7 +824,9 @@ export class WorldScene extends Phaser.Scene {
     for (const tok of this.npcs.values()) fit(tok.label, tok.c.x, tok.c.y);
     for (const [id, l] of this.objectLabels) {
       const o = this.map.objects.find((x) => x.id === id);
-      if (o) fit(l, o.x * TILE + TILE / 2, o.y * TILE + TILE / 2);
+      if (!o) continue;
+      const c = this.proj.center(o);
+      fit(l, c.x, c.y);
     }
   }
 
@@ -840,10 +854,11 @@ export class WorldScene extends Phaser.Scene {
       tok.moving = true;
       stepped = true;
       this.setFacing(tok, dir);
-      tok.c.setDepth(10 + to.y);
+      tok.c.setDepth(this.proj.depth(to));
       this.hop(tok, 320);
+      const end = this.proj.center(to);
       this.tweens.add({
-        targets: tok.c, x: to.x * TILE + TILE / 2, y: to.y * TILE + TILE / 2, duration: 320,
+        targets: tok.c, x: end.x, y: end.y, duration: 320,
         onComplete: () => {
           tok.moving = false;
           this.drawRing();
@@ -891,7 +906,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private place(t: Token, p: Pos, facing: Facing): void {
-    t.c.setPosition(p.x * TILE + TILE / 2, p.y * TILE + TILE / 2).setDepth(10 + p.y);
+    const c = this.proj.center(p);
+    t.c.setPosition(c.x, c.y).setDepth(this.proj.depth(p));
     this.setFacing(t, facing);
   }
 
@@ -915,8 +931,11 @@ export class WorldScene extends Phaser.Scene {
   private drawRing(dest?: Pos): void {
     if (!this.ring) return;
     this.ring.clear();
+    // The ring is on the ground layer, in square space. On the square board it sits a little low, under the
+    // feet; on the diamond board the feet are at the square's centre.
+    const low = this.proj.kind === 'square';
     if (dest) {
-      this.ring.lineStyle(3, 0x6fb7ff).strokeEllipse(dest.x * TILE + TILE / 2, dest.y * TILE + TILE / 2 + 8, 30, 12);
+      this.ring.lineStyle(3, 0x6fb7ff).strokeEllipse(dest.x * TILE + TILE / 2, dest.y * TILE + TILE / 2 + (low ? 8 : 0), 30, low ? 12 : 30);
       return;
     }
     if (!this.gate.live) return;
@@ -924,7 +943,7 @@ export class WorldScene extends Phaser.Scene {
     if (!t) return;
     const cx = t.at.x * TILE + TILE / 2;
     const cy = t.at.y * TILE + TILE / 2;
-    this.ring.lineStyle(3, 0xf4d35e).strokeEllipse(cx, cy + 14, 44, 16);
+    this.ring.lineStyle(3, 0xf4d35e).strokeEllipse(cx, cy + (low ? 14 : 0), 44, low ? 16 : 40);
     this.ring.lineStyle(2, 0xf4d35e, 0.6).strokeRoundedRect(cx - TILE / 2 + 2, cy - TILE / 2 + 2, TILE - 4, TILE - 4, 8);
   }
 
@@ -941,7 +960,8 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     if (!c) {
-      c = this.add.container(o.x * TILE + TILE / 2, o.y * TILE + TILE / 2).setDepth(10 + o.y);
+      const at = this.proj.center(o);
+      c = this.add.container(at.x, at.y).setDepth(this.proj.depth(o));
       this.objects.set(o.id, c);
     }
     c.removeAll(true);
@@ -1103,7 +1123,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private squareOf(t: Token): Pos {
-    return { x: Math.round((t.c.x - TILE / 2) / TILE), y: Math.round((t.c.y - TILE / 2) / TILE) };
+    return this.proj.gridOf(t.c.x, t.c.y);
   }
 
   /** Page coordinates of the point just over a cast member's head, for a speech bubble; null when not on the map or off screen. */
@@ -1147,9 +1167,8 @@ export class WorldScene extends Phaser.Scene {
         trail.length = trailing.length;
         const moveOne = (tok: Token, a: Pos, b: Pos, last: boolean): void => {
           if (a.x !== b.x || a.y !== b.y) this.setFacing(tok, facingToward(a, b));
-          tok.c.setDepth(10.5 + b.y);
-          const x = b.x * TILE + TILE / 2;
-          const y = b.y * TILE + TILE / 2;
+          tok.c.setDepth(this.proj.depth(b, 0.5));
+          const { x, y } = this.proj.center(b);
           if (fast) {
             tok.c.setPosition(x, y);
             if (last) stepTo(n + 1);
@@ -1186,8 +1205,7 @@ export class WorldScene extends Phaser.Scene {
       x = t.c.x;
       y = t.c.y;
     } else {
-      x = to[0] * TILE + TILE / 2;
-      y = to[1] * TILE + TILE / 2;
+      ({ x, y } = this.proj.center({ x: to[0], y: to[1] }));
     }
     y -= this.view.followY;
     if (this.session.state.settings.reducedMotion) ms = 0;
@@ -1231,7 +1249,7 @@ export class WorldScene extends Phaser.Scene {
       this.save();
     }
     this.place(this.leader, this.pos, this.pos.facing);
-    this.leader.c.setDepth(10.5 + this.pos.y);
+    this.leader.c.setDepth(this.proj.depth(this.pos, 0.5));
     for (const f of this.followers) this.place(f, this.pos, this.pos.facing);
     this.trail = [];
     for (const t of this.extras.values()) t.c.destroy();
@@ -1251,7 +1269,8 @@ export class WorldScene extends Phaser.Scene {
 
   /** Canvas-to-page coordinates of a tile centre (headless tests tap with this). */
   private tileToClient(x: number, y: number): { x: number; y: number } {
-    return this.worldToClient(x * TILE + TILE / 2, y * TILE + TILE / 2);
+    const c = this.proj.center({ x, y });
+    return this.worldToClient(c.x, c.y);
   }
 
   private worldToClient(wx: number, wy: number): { x: number; y: number } {
