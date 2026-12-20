@@ -20,6 +20,17 @@ Layers per scene:
 
 Create objects for a layer with `scene.make.*(…, false)` and add them with `layer.add(obj, depth)`. Change a child's depth with `layer.setDepthOf`, never `setDepth` alone (a Container ignores child depth).
 
+## Standing props (iso only)
+
+- What stands up is one table: `propFor(kind, terrain)` in `packages/engine/src/view/props.ts` (shape, height, family, the ground drawn under it, depth bias, tall). Add a terrain there, not in the scenes.
+- `PropPainter` (`packages/renderer/src/props.ts`) draws props as upright images at `proj.center` with `proj.depth(p, spec.bias)`. Low props (bushes, graves, stones) have bias -0.2: behind a figure on their own square.
+- The tile under a prop is `groundOf(terrain)`, with edges worked out from ground ids too, so nothing is drawn twice.
+- Blocks of one family join: `faceMask` hides a side face toward a same-family neighbour that is at least as tall. Repaint the 3x3 around any terrain change (the battle's `terrain` event and `syncAll` already do, through `paintTile`).
+- Each frame, `props.fade(targets, worldView)` hides off-screen props and fades tall props nearer than a figure or the cursor (`occluders`). Keep new upright things in the targets if they can hide behind props.
+- On the iso board, maps skip their painting (it was painted from above) and draw tiles plus props. The square board has no props.
+- Art slot: `props/props.png` + `props/props.json` in the pack replace code-drawn art by frame name (`<terrain>/L<l>R<r>`, `<terrain>/<n>`, `<terrain>`); contract in `apps/web/static/packs/eldoria/props/README.md`.
+- Fill rate matters on software WebGL: code-drawn textures are trimmed to their pixels, and the field border has props only in its first 2 squares (`BORDER_PROPS`).
+
 ## Rules
 
 1. Never compute a world position as `x * TILE + TILE / 2` for an upright thing. Use `proj.center`.
