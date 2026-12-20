@@ -5,6 +5,7 @@
 import type Phaser from 'phaser';
 import { assets } from './assets';
 import { tileFrames, type TerrainAt, type TileSet } from '@eldoria/engine/view/tilePick';
+import type { FlatLayer } from './flatLayer';
 
 export type { TileSet } from '@eldoria/engine/view/tilePick';
 
@@ -30,7 +31,8 @@ export interface TileSlot {
 export class TilePainter {
   readonly set: TileSet | null;
 
-  constructor(private scene: Phaser.Scene) {
+  /** With a layer, the images go into it (the projected ground); otherwise onto the scene. */
+  constructor(private scene: Phaser.Scene, private layer?: FlatLayer) {
     const ok = scene.textures.exists(ATLAS) && scene.cache.json.exists(SET);
     this.set = ok ? (scene.cache.json.get(SET) as TileSet) : null;
   }
@@ -41,16 +43,21 @@ export class TilePainter {
    */
   paint(slot: TileSlot | null, id: string, x: number, y: number, at: TerrainAt, px: number, py: number, fallback: string): TileSlot {
     const f = tileFrames(this.set, id, x, y, at);
-    const base = slot?.base ?? this.scene.add.image(px, py, fallback).setDepth(0);
+    const base = slot?.base ?? this.image(px, py, fallback);
     if (f) base.setTexture(ATLAS, f.base);
     else base.setTexture(fallback);
     let edge = slot?.edge ?? null;
     if (f?.edge) {
-      if (!edge) edge = this.scene.add.image(px, py, ATLAS, f.edge).setDepth(0);
+      if (!edge) edge = this.image(px, py, ATLAS, f.edge);
       else edge.setTexture(ATLAS, f.edge).setVisible(true);
     } else if (edge) {
       edge.setVisible(false);
     }
     return { base, edge };
+  }
+
+  private image(x: number, y: number, key: string, frame?: string): Phaser.GameObjects.Image {
+    if (!this.layer) return this.scene.add.image(x, y, key, frame).setDepth(0);
+    return this.layer.add(this.scene.make.image({ x, y, key, frame }, false), 0);
   }
 }

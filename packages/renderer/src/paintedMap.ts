@@ -8,6 +8,7 @@
  */
 import type Phaser from 'phaser';
 import { assets, urlFor } from './assets';
+import type { FlatLayer } from './flatLayer';
 
 export interface PaintedMap {
   kind: 'battle' | 'field';
@@ -50,13 +51,15 @@ export function preloadPaintedMap(scene: Phaser.Scene, kind: PaintedMap['kind'],
 /**
  * Draw the painting over a map `w` x `h` squares of `tile` px, when this build has one for the map and its size
  * matches. Returns the painted layout's character at a square (null off the painting), or null for no painting.
+ * With a layer, the painting goes into it (the projected ground).
  */
-export function addPaintedMap(scene: Phaser.Scene, kind: PaintedMap['kind'], name: string, w: number, h: number, tile: number):
+export function addPaintedMap(scene: Phaser.Scene, kind: PaintedMap['kind'], name: string, w: number, h: number, tile: number, layer?: FlatLayer):
   ((x: number, y: number) => string | null) | null {
   const p = paintedMapFor(kind, name);
   if (!p || !scene.textures.exists(textureKey(p.id))) return null;
   const rows = p.map.rows;
   if (rows.length !== h || rows[0]?.length !== w) return null;
-  scene.add.image(0, 0, textureKey(p.id)).setOrigin(0, 0).setDisplaySize(w * tile, h * tile).setDepth(PAINT_DEPTH);
+  if (layer) layer.add(scene.make.image({ x: 0, y: 0, key: textureKey(p.id) }, false).setOrigin(0, 0).setDisplaySize(w * tile, h * tile), PAINT_DEPTH);
+  else scene.add.image(0, 0, textureKey(p.id)).setOrigin(0, 0).setDisplaySize(w * tile, h * tile).setDepth(PAINT_DEPTH);
   return (x, y) => rows[y]?.[x] ?? null;
 }
