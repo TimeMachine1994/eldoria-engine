@@ -37,3 +37,13 @@ test('End turn hands over and the foes act', async ({ page }) => {
 	await page.getByRole('button', { name: 'End turn' }).click();
 	await expect(page.locator('.banner')).not.toHaveText(before ?? '');
 });
+
+test('the isometric board stands props up; the square board has none', async ({ page }) => {
+	const props = () => page.evaluate(() => (window as unknown as { __proto: { scene: { props: { size: number } | null } } }).__proto.scene.props?.size ?? null);
+	await page.goto('/dev/battle?seed=7');
+	await idle(page);
+	expect(await props()).toBeGreaterThan(0);
+	await page.goto('/dev/battle?seed=7&view=square');
+	await idle(page);
+	expect(await props()).toBeNull();
+});
