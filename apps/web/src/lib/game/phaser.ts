@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { hiDpiCanvas } from '@eldoria/renderer/hidpi';
 import { configureAssets } from '@eldoria/renderer/assets';
+import { setMapViewOverride } from '@eldoria/engine/view/view';
 import { campaignPortrait } from './assets';
 
 export const PACK_BASE = '/packs/eldoria/';
@@ -31,6 +32,8 @@ export function createGame(parent: HTMLElement, width: number, height: number): 
 		configureAssets(__ELDORIA_PACK__);
 		configured = true;
 	}
+	// ?view=iso|square: the board for this visit, over Settings > Map view (browser tests check both views).
+	setMapViewOverride(new URLSearchParams(location.search).get('view'));
 	const webgl = hasWebgl();
 	const hi = hiDpiCanvas();
 	const game = new Phaser.Game({

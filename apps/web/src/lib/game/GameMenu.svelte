@@ -164,6 +164,12 @@
 					</select></label
 				>
 				<label class="opt"
+					><span>Map view</span>
+					<select value={s.settings.mapView} onchange={(e) => set('mapView', e.currentTarget.value as Settings['mapView'])} data-testid="set-mapView">
+						<option value="iso">Isometric</option><option value="square">Square</option>
+					</select></label
+				>
+				<label class="opt"
 					><span>Text size</span>
 					<select value={String(s.settings.textScale)} onchange={(e) => set('textScale', Number(e.currentTarget.value))}>
 						<option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option>

@@ -9,6 +9,7 @@
 	import type { FightId } from '@eldoria/engine/scenario';
 	import type { BattleSpeed } from '@eldoria/engine/rpg/types';
 	import { canvasLayout } from '@eldoria/engine/view/layout';
+	import type { MapView } from '@eldoria/engine/view/view';
 	import type { HudCommand, HudState } from '@eldoria/renderer/hud';
 	import BattleHud from './BattleHud.svelte';
 
@@ -18,6 +19,8 @@
 		looks?: Record<string, { color: string; shape: string; sprite?: string }>;
 		sideName?: string;
 		speed?: () => BattleSpeed;
+		/** Isometric or square board (Settings > Map view); a change redraws the open battle. Default: ?view=, else isometric. */
+		mapView?: MapView;
 		onEnd?: (outcome: Outcome, battle: Battle) => void;
 		onEvent?: (name: string) => void;
 		can?: (feature: string) => boolean;
@@ -25,7 +28,7 @@
 		coach?: { id: string; coach: string } | null;
 		onCoachDone?: () => void;
 	}
-	let { battle, fight, looks, sideName, speed, onEnd, onEvent, can, blocked, coach = null, onCoachDone }: Props = $props();
+	let { battle, fight, looks, sideName, speed, mapView, onEnd, onEvent, can, blocked, coach = null, onCoachDone }: Props = $props();
 
 	let host: HTMLDivElement;
 	let board: HTMLDivElement;
@@ -37,6 +40,15 @@
 
 	const send = (c: HudCommand) => scene?.command(c);
 	const selectAct = (i: number) => scene?.selectAct(i);
+
+	// Settings > Map view changed mid-fight: restart the board in the new view with the same Battle.
+	$effect(() => {
+		const v = mapView;
+		if (!v || !scene || !board) return;
+		const r = board.getBoundingClientRect();
+		const data = scene.restartData(canvasLayout(Math.round(r.width), Math.round(r.height), matchMedia('(pointer: coarse)').matches));
+		if (data.mapView !== v) scene.scene.restart({ ...data, mapView: v });
+	});
 
 	onMount(() => {
 		let game: Phaser.Game | null = null;
@@ -76,6 +88,7 @@
 				fight,
 				looks,
 				sideName,
+				mapView,
 				layout: canvasLayout(last.w, last.h, touch()),
 				hooks: {
 					hud: (s: HudState) => (hud = s),
