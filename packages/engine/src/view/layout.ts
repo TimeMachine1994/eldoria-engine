@@ -98,9 +98,12 @@ function deskLayout(winW: number, winH: number): Layout {
   return onScreen(a) >= onScreen(b) ? a : b;
 }
 
-/** How big a square looks on the screen, in CSS pixels, at a given zoom. Phaser scales the game to fit the window. */
-export function squareOnScreen(L: Layout, winW: number, winH: number, zoom: number): number {
-  return TILE * zoom * Math.min(winW / L.w, winH / L.h);
+/**
+ * How big a square looks on the screen, in CSS pixels, at a given zoom. Phaser scales the game to fit the window.
+ * `cellH` is a square's height in world px (the map projection's cell.h; TILE in both views today).
+ */
+export function squareOnScreen(L: Layout, winW: number, winH: number, zoom: number, cellH = TILE): number {
+  return cellH * zoom * Math.min(winW / L.w, winH / L.h);
 }
 
 /** Zoom at the start of a turn on a phone: at least this much, so squares are big enough to tap. */

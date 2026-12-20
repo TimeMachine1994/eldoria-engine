@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { layoutFor, MAP_H, MAP_W, PHONE_MIN_ZOOM, squareOnScreen, TILE } from '../src/view/layout';
+import { makeProjection } from '../src/view/view';
 import { ACTION, COMMANDS, deskHud, DESK_MIN_BUTTON, DESK_MIN_TEXT, MORE } from '../src/view/battleUx';
 
 const COMMAND_NAMES = COMMANDS.map(([n]) => n);
@@ -21,6 +22,13 @@ describe('screen layouts', () => {
       const L = layoutFor(w, h);
       expect(L.kind, `${name} ${w}x${h}`).toBe(kind);
       expect(fits(L.map, L.w, L.h) && fits(L.hud, L.w, L.h), `${name} ${w}x${h}`).toBe(true);
+    }
+  });
+
+  it('given each phone in the isometric view, when a turn starts, then a diamond is at least 44 px tall', () => {
+    const cellH = makeProjection('iso', 16, 12).cell.h;
+    for (const [w, h] of [[390, 844], [360, 640], [844, 390], [667, 375]]) {
+      expect(squareOnScreen(layoutFor(w, h), w, h, PHONE_MIN_ZOOM, cellH), `${w}x${h}`).toBeGreaterThanOrEqual(44);
     }
   });
 

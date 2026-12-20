@@ -90,6 +90,8 @@ export interface Settings {
   battleSpeed: BattleSpeed;
   /** Phone battles held upright: buttons and zoom mirrored for the left thumb. */
   leftHand: boolean;
+  /** Battle and field board: isometric diamonds (the default) or flat squares seen from above. */
+  mapView: 'iso' | 'square';
 }
 
 export type BattleSpeed = 'normal' | 'fast' | 'instant';
@@ -115,6 +117,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tips: true,
   battleSpeed: 'normal',
   leftHand: false,
+  mapView: 'iso',
 };
 
 export type Facing = 'up' | 'down' | 'left' | 'right';

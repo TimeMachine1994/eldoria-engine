@@ -16,11 +16,13 @@
 	import { applySettings } from './settings';
 	import { configureCampaignAssets } from './assets';
 	import { markAssetsConfigured } from './phaser';
+	import { currentMapView } from '@eldoria/engine/view/view';
 
 	let { game: ctl }: { game: GameController } = $props();
 	configureCampaignAssets(untrack(() => ctl.campaign));
 	markAssetsConfigured();
 	const top = $derived(ctl.overlays.at(-1) ?? null);
+	const mapView = $derived((void ctl.tick, currentMapView(ctl.session.state.settings.mapView)));
 
 	onMount(() => {
 		applySettings(ctl.session.state.settings);
@@ -42,6 +44,7 @@
 				looks={ctl.battle.looks}
 				sideName={ctl.battle.sideName}
 				speed={() => ctl.session.state.settings.battleSpeed}
+				{mapView}
 				onEnd={(o, b) => ctl.endBattle(o, b)}
 				onEvent={(e) => ctl.tut(e)}
 				can={ctl.can}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clampScroll, flagSquares, frameUnits, phoneHud, PHONE_MIN_TEXT } from '../src/view/battleUx';
 import { layoutFor } from '../src/view/layout';
+import { makeProjection } from '../src/view/view';
 import type { Pos } from '../src/rules/grid';
 
 const TILE = 48;
@@ -119,6 +120,26 @@ describe('frameUnits', () => {
     const a = frameUnits({ x: 8, y: 6 }, [{ x: 12, y: 6 }, { x: 4, y: 6 }], view, { ...limits, prefZoom: 1, foes: 1 });
     const b = frameUnits({ x: 8, y: 6 }, [{ x: 4, y: 6 }, { x: 12, y: 6 }], view, { ...limits, prefZoom: 1, foes: 1 });
     expect(a).toEqual(b);
+  });
+
+  it('given the square projection passed in, then the frame is the same as without it', () => {
+    const sq = makeProjection('square', MAP.w, MAP.h);
+    for (const [hero, foes] of [[{ x: 4, y: 5 }, [{ x: 14, y: 4 }, { x: 15, y: 8 }]], [{ x: 0, y: 0 }, [{ x: 15, y: 11 }]], [{ x: 7, y: 5 }, [{ x: 9, y: 5 }]]] as const) {
+      const plain = frameUnits(hero, [...foes], view, { ...limits, prefZoom: 1 });
+      const proj = frameUnits(hero, [...foes], view, { ...limits, prefZoom: 1, project: (p) => sq.center(p), cell: sq.cell });
+      expect(proj).toEqual(plain);
+    }
+  });
+
+  it('given the iso projection, when a turn starts far from the foes, then the hero is in view', () => {
+    const iso = makeProjection('iso', MAP.w, MAP.h);
+    const opts = { ...limits, minZoom: Math.min(390 / iso.bounds.w, 372 / iso.bounds.h), prefZoom: 1, project: (p: Pos) => iso.center(p), cell: iso.cell };
+    for (const hero of [{ x: 0, y: 0 }, { x: 15, y: 11 }, { x: 0, y: 11 }, { x: 4, y: 5 }]) {
+      const f = frameUnits(hero, [{ x: 15, y: 0 }, { x: 8, y: 8 }], view, opts);
+      const r = shown(f, view), c = iso.center(hero);
+      expect(c.x >= r.x0 && c.x <= r.x1 && c.y >= r.y0 && c.y <= r.y1, `${hero.x},${hero.y}`).toBe(true);
+      expect(f.zoom).toBeGreaterThanOrEqual(opts.minZoom);
+    }
   });
 });
 
